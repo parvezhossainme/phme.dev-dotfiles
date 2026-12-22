@@ -20,38 +20,62 @@ PanelWindow {
         label: "bar"
     }
 
-    Row {
-        id: leftSection
+    // Left and right sections live in clipped areas bounded by the centred
+    // clock's animated edges, so a wide workspace row can never overlap the
+    // clock or its hover-expanded date.
+    Item {
+        id: leftArea
         anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: Theme.spacing
+        anchors.right: clock.left
+        anchors.rightMargin: Theme.spacing
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        clip: true
 
-        Workspaces {}
-        TempStats {}
-        RamStats {}
-        CpuStats {}
+        Row {
+            id: leftSection
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.spacing
+
+            Workspaces {}
+            TempStats {}
+            RamStats {}
+            CpuStats {}
+        }
+    }
+
+    Item {
+        id: rightArea
+        anchors.left: clock.right
+        anchors.leftMargin: Theme.spacing
+        anchors.right: parent.right
+        anchors.rightMargin: 2
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        clip: true
+
+        Row {
+            id: rightSection
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.spacing
+
+            AgentIndicator {}
+            // MediaPill {}
+            Tray {}
+            StatusIndicators {}
+            NotificationBell {}
+            Volume {}
+            LayoutIndicator {}
+            MousePill {}
+            Battery {}
+        }
     }
 
     Clock {
+        id: clock
         anchors.centerIn: parent
-    }
-
-    Row {
-        id: rightSection
-        anchors.right: parent.right
-        anchors.rightMargin: 2
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: Theme.spacing
-
-        AgentIndicator {}
-        // MediaPill {}
-        Tray {}
-        StatusIndicators {}
-        NotificationBell {}
-        Volume {}
-        LayoutIndicator {}
-        MousePill {}
-        Battery {}
     }
 
     BarTooltipWindow {
