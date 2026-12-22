@@ -36,18 +36,19 @@
 
 /* === Buttons grid === */
 .widget-buttons-grid {
-  margin: 6px 6px 6px 6px;
+  margin: 2px 4px;
   border-radius: 0px;
 }
 
 .widget-buttons-grid > flowbox > flowboxchild > button {
-  margin: 7px 7px 7px 7px;
-  padding: 1.3rem 4rem;
+  margin: 4px;
+  padding: 0.45rem 0.5rem;
+  min-height: 0;
   background: @buttoncolor;
   color: @on_primary_fixed;
   border-radius: 8px;
   border: 2px solid @bordercolor;
-  font-size: 15em;
+  font-size: 1.5rem;
 }
 
 .widget-buttons-grid > flowbox > flowboxchild > button:hover {
