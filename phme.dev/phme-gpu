@@ -1,0 +1,690 @@
+#!/usr/bin/env bash
+# phme-gpu — live GPU / hybrid-graphics dashboard for kitty (AML + NVIDIA laptops)
+#
+# Shows the graphics mode, both GPUs, which running processes have GPU device
+# nodes open, and which GPU Chrome's GPU process is actually using.
+# No root and no extra packages required.
+
+set -u
+
+INTERVAL=2
+ONCE=0
+TUI=0
+
+usage() {
+    cat <<'EOF'
+Usage: phme-gpu [options]
+       phme-gpu run [--] <command> [args...]
+
+Commands:
+  run <command> [args...]   Launch an app on the NVIDIA dGPU (per-app offload;
+                            Hybrid mode stays active for the rest of the system)
+                            Shortcuts: `chrome` -> google-chrome-stable
+                                       `code` / `vscode` -> Visual Studio Code
+  once                      Alias for --once
+
+Options:
+  --once              Print one report and exit (no live refresh)
+  --interval <sec>    Refresh interval for live mode (default: 2)
+  -h, --help          Show this help
+
+Live controls in kitty:
+  q / Ctrl+C   quit
+  p / space    pause / resume
+  r            refresh now (also works while paused)
+
+How it decides which GPU an app uses:
+  It reads the open /dev/dri/renderD* and /dev/nvidia* device descriptors in
+  /proc/<pid>/fd and maps each render node to its GPU via /sys/class/drm.
+  Chrome's GPU process is also checked for --render-node-override=... .
+
+Per-app NVIDIA launch:
+  Uses switcherooctl (discrete GPU), falling back to prime-run, then the
+  __NV_PRIME_RENDER_OFFLOAD environment. This affects GL/Vulkan rendering of
+  the launched app; some apps may still need their own GPU flags. For a
+  system-wide switch use supergfxctl (Hybrid / Integrated / AsusMuxDgpu).
+  Chromium/Electron apps (Chrome, Chromium, VS Code) are automatically given
+  --ozone-platform=x11 because the native Wayland path ignores the NVIDIA
+  offload environment, and --force-device-scale-factor=<focused monitor
+  scale> (for VS Code multiplied by the GNOME text-scaling-factor) because
+  Hyprland's xwayland:force_zero_scaling leaves X11 apps at 1x (tiny UI on
+  HiDPI).
+  Override the scale with --force-device-scale-factor=<n> or
+  PHME_CHROME_SCALE=<n>. Close any already-running Chrome before launching
+  this way (or pass --user-data-dir=<new dir>), otherwise the new command
+  just forwards to the old iGPU Chrome process.
+EOF
+}
+
+die()  { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# ---------- ANSI helpers ----------
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    C_RESET=$'\033[0m'
+    C_BOLD=$'\033[1m'
+    C_DIM=$'\033[2m'
+    C_CYAN=$'\033[36m'
+    C_BLUE=$'\033[34m'
+    C_GREEN=$'\033[32m'
+    C_YELLOW=$'\033[33m'
+    C_RED=$'\033[31m'
+    C_MAGENTA=$'\033[35m'
+else
+    C_RESET=""; C_BOLD=""; C_DIM=""; C_CYAN=""; C_BLUE=""
+    C_GREEN=""; C_YELLOW=""; C_RED=""; C_MAGENTA=""
+fi
+
+hline() {
+    local n="$1" ch="${2:-─}" s
+    [ "$n" -lt 1 ] && n=1
+    printf -v s '%*s' "$n" ''
+    printf '%s' "${s// /$ch}"
+}
+
+boxline() {
+    local text="$1" inner=$((BOX_W - 4))
+    printf '%s│%s %-*s %s│%s\n' "$C_CYAN" "$C_RESET" "$inner" "${text:0:$inner}" "$C_CYAN" "$C_RESET"
+}
+
+section() {
+    printf '\n%s%s▌ %s%s\n' "$C_BOLD" "$C_CYAN" "$1" "$C_RESET"
+}
+
+make_bar() {
+    local pct="${1:-0}" w=18 filled empty s
+    pct="${pct%%.*}"
+    [[ "$pct" =~ ^[0-9]+$ ]] || pct=0
+    (( pct < 0 )) && pct=0
+    (( pct > 100 )) && pct=100
+    filled=$(( pct * w / 100 ))
+    empty=$(( w - filled ))
+    printf -v s '%*s' "$filled" ''; local f="${s// /█}"
+    printf -v s '%*s' "$empty" '';  local e="${s// /░}"
+    printf '[%s%s%s%s%s] %3d%%' "$C_GREEN" "$f" "$C_DIM" "$e" "$C_RESET" "$pct"
+}
+
+human_bytes() {
+    local b="${1:-0}"
+    awk -v b="$b" 'BEGIN {
+        if (b >= 1073741824) printf "%.1f GiB", b / 1073741824;
+        else if (b >= 1048576) printf "%.0f MiB", b / 1048576;
+        else if (b >= 1024) printf "%.0f KiB", b / 1024;
+        else printf "0 B";
+    }'
+}
+
+# ---------- GPU discovery ----------
+declare -A NODE_LABEL=()
+declare -A NODE_VENDOR=()
+discover_nodes() {
+    NODE_LABEL=()
+    NODE_VENDOR=()
+    local r n v
+    for r in /dev/dri/renderD*; do
+        [ -e "$r" ] || continue
+        n=${r##*/}
+        v=$(cat "/sys/class/drm/$n/device/vendor" 2>/dev/null || true)
+        NODE_VENDOR[$n]="$v"
+        case "$v" in
+            0x1002) NODE_LABEL[$n]="AMD iGPU" ;;
+            0x10de) NODE_LABEL[$n]="NVIDIA dGPU" ;;
+            "")     NODE_LABEL[$n]="GPU" ;;
+            *)      NODE_LABEL[$n]="GPU ($v)" ;;
+        esac
+    done
+}
+
+node_list_summary() {
+    local out="" n
+    while IFS= read -r n; do
+        [ -z "$n" ] && continue
+        [ -n "$out" ] && out+="   "
+        out+="${n} -> ${NODE_LABEL[$n]:-unknown}"
+    done < <(printf '%s\n' "${!NODE_LABEL[@]}" | sort)
+    printf '%s' "$out"
+}
+
+# ---------- GPU stats ----------
+find_card_by_vendor() {
+    local want="$1" c
+    for c in /sys/class/drm/card*/device; do
+        [ -r "$c/vendor" ] || continue
+        [ "$(cat "$c/vendor" 2>/dev/null)" = "$want" ] && { printf '%s' "$c"; return 0; }
+    done
+    return 1
+}
+
+gather_amd() {
+    AMD_CARD_DIR=""; AMD_BUSY="n/a"; AMD_USED="n/a"; AMD_TOTAL="n/a"; AMD_PCT="0"
+    AMD_TEMP="n/a"; AMD_POWER="n/a"; AMD_RENDER=""
+    local c h n v
+    for r in "${!NODE_LABEL[@]}"; do
+        [ "${NODE_VENDOR[$r]:-}" = "0x1002" ] && { AMD_RENDER="$r"; break; }
+    done
+    c=$(find_card_by_vendor 0x1002 2>/dev/null || true)
+    [ -z "$c" ] && return 0
+    AMD_CARD_DIR="$c"
+    [ -r "$c/gpu_busy_percent" ] && AMD_BUSY=$(cat "$c/gpu_busy_percent" 2>/dev/null || echo n/a)
+    if [ -r "$c/mem_info_vram_used" ] && [ -r "$c/mem_info_vram_total" ]; then
+        local u t
+        u=$(cat "$c/mem_info_vram_used" 2>/dev/null || echo 0)
+        t=$(cat "$c/mem_info_vram_total" 2>/dev/null || echo 0)
+        AMD_USED=$(human_bytes "$u")
+        AMD_TOTAL=$(human_bytes "$t")
+        if [ "$t" -gt 0 ] 2>/dev/null; then AMD_PCT=$(( u * 100 / t )); fi
+    fi
+    # hwmon for this GPU (fall back to first amdgpu hwmon)
+    for h in "$c"/hwmon/hwmon* /sys/class/hwmon/hwmon*; do
+        [ -r "$h/name" ] || continue
+        [ "$(cat "$h/name" 2>/dev/null)" = "amdgpu" ] || continue
+        [ -r "$h/temp1_input" ] && AMD_TEMP=$(awk -v t="$(cat "$h/temp1_input")" 'BEGIN{printf "%.0f°C", t/1000}')
+        if [ -r "$h/power1_average" ]; then
+            AMD_POWER=$(awk -v p="$(cat "$h/power1_average")" 'BEGIN{printf "%.1f W", p/1000000}')
+        elif [ -r "$h/power1_input" ]; then
+            AMD_POWER=$(awk -v p="$(cat "$h/power1_input")" 'BEGIN{printf "%.1f W", p/1000000}')
+        fi
+        break
+    done
+}
+
+gather_nvidia() {
+    NV_NAME="${NV_NAME:-NVIDIA GPU}"; NV_TEMP="${NV_TEMP:-n/a}"; NV_UTIL="${NV_UTIL:-n/a}"; NV_UTIL_PCT="${NV_UTIL_PCT:-0}"
+    NV_USED="${NV_USED:-n/a}"; NV_TOTAL="${NV_TOTAL:-n/a}"; NV_MEM_PCT="${NV_MEM_PCT:-0}"; NV_POWER="${NV_POWER:-n/a}"; NV_OK="${NV_OK:-0}"
+    NV_RENDER=""
+    local r line
+    for r in "${!NODE_LABEL[@]}"; do
+        [ "${NODE_VENDOR[$r]:-}" = "0x10de" ] && { NV_RENDER="$r"; break; }
+    done
+    have nvidia-smi || return 0
+    line=$(timeout 3 nvidia-smi --query-gpu=name,temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw \
+        --format=csv,noheader,nounits 2>/dev/null | head -n1)
+    [ -z "$line" ] && return 0
+    NV_OK=1
+    local name temp util used total power
+    IFS=',' read -r name temp util used total power <<<"$line"
+    trim() { sed 's/^[[:space:]]*//; s/[[:space:]]*$//'; }
+    NV_NAME=$(printf '%s' "$name" | trim)
+    NV_TEMP=$(printf '%s' "$temp" | trim)
+    NV_UTIL=$(printf '%s' "$util" | trim)
+    NV_USED=$(printf '%s' "$used" | trim)
+    NV_TOTAL=$(printf '%s' "$total" | trim)
+    NV_POWER=$(printf '%s' "$power" | trim)
+    [[ "$NV_TEMP" =~ ^[0-9.]+$ ]] && NV_TEMP="${NV_TEMP}°C"
+    [[ "$NV_UTIL" =~ ^[0-9.]+$ ]] && { NV_UTIL_PCT=$(printf '%.0f' "$NV_UTIL"); NV_UTIL="${NV_UTIL}%"; }
+    [[ "$NV_POWER" =~ ^[0-9.]+$ ]] && NV_POWER="${NV_POWER} W"
+    if [[ "$NV_USED" =~ ^[0-9.]+$ ]] && [[ "$NV_TOTAL" =~ ^[0-9.]+$ ]] && [ "$NV_TOTAL" -gt 0 ] 2>/dev/null; then
+        NV_MEM_PCT=$(awk -v u="$NV_USED" -v t="$NV_TOTAL" 'BEGIN{printf "%d", u*100/t}')
+        NV_USED="${NV_USED} MiB"; NV_TOTAL="${NV_TOTAL} MiB"
+    fi
+}
+
+# ---------- Process GPU usage ----------
+PROC_ROWS=()
+collect_processes() {
+    PROC_ROWS=()
+    local path link pid node key nodes gpu comm args detail
+    local has_amd has_nv nv_render amd_render
+    declare -A nodes_by_pid=()
+    declare -A seen_nodes=()
+
+    # One find pass over all /proc/*/fd symlinks targeting GPU device nodes.
+    while IFS='|' read -r path link; do
+        pid="${path#/proc/}"
+        pid="${pid%%/*}"
+        [ -z "$pid" ] && continue
+        [ "$pid" = "$$" ] && continue
+        case "$link" in
+            /dev/dri/renderD*) node=${link##*/} ;;
+            /dev/nvidia*)      node="nvidia" ;;
+            *) continue ;;
+        esac
+        key="$pid:$node"
+        [ -n "${seen_nodes[$key]:-}" ] && continue
+        seen_nodes[$key]=1
+        if [ -n "${nodes_by_pid[$pid]:-}" ]; then
+            nodes_by_pid[$pid]+=",$node"
+        else
+            nodes_by_pid[$pid]="$node"
+        fi
+    done < <(find /proc/[0-9]*/fd -maxdepth 1 \
+        \( -lname '/dev/dri/renderD*' -o -lname '/dev/nvidia*' \) \
+        -printf '%p|%l\n' 2>/dev/null)
+
+    for pid in "${!nodes_by_pid[@]}"; do
+        [ -d "/proc/$pid" ] || continue
+        nodes="${nodes_by_pid[$pid]}"
+        has_amd=0; has_nv=0; nv_render=""; amd_render=""
+        local IFS_OLD="$IFS"; IFS=','
+        for node in $nodes; do
+            if [ "$node" = "nvidia" ]; then
+                has_nv=1
+            elif [ "${NODE_VENDOR[$node]:-}" = "0x1002" ]; then
+                has_amd=1; amd_render="$node"
+            elif [ "${NODE_VENDOR[$node]:-}" = "0x10de" ]; then
+                has_nv=1; nv_render="$node"
+            fi
+        done
+        IFS="$IFS_OLD"
+        if [ "$has_amd" = 1 ] && [ "$has_nv" = 1 ]; then
+            gpu="AMD iGPU + NVIDIA dGPU"
+        elif [ "$has_amd" = 1 ]; then
+            gpu="AMD iGPU (${amd_render:-renderD128})"
+        elif [ "$has_nv" = 1 ]; then
+            if [ -n "$nv_render" ]; then gpu="NVIDIA dGPU ($nv_render)"; else gpu="NVIDIA dGPU (nvidia)"; fi
+        else
+            gpu="$nodes"
+        fi
+        comm=$(cat "/proc/$pid/comm" 2>/dev/null | tr -d '\n' | tr -c '[:print:]' ' ')
+        args=$(cat "/proc/$pid/cmdline" 2>/dev/null | tr '\0' ' ' | tr -c '[:print:]' ' ' | sed 's/[[:space:]]\+/ /g; s/^ //')
+        case "$args" in
+            *"--type=gpu-process"*) detail="$comm GPU process" ;;
+            *"--type=renderer"*)    detail="$comm renderer" ;;
+            *"--type=utility"*)     detail="$comm utility" ;;
+            *"--type=zygote"*)      detail="$comm zygote" ;;
+            *)
+                detail=$(printf '%s' "$args" | cut -c1-58)
+                [ -z "$detail" ] && detail="$comm"
+                ;;
+        esac
+        PROC_ROWS+=("$pid|$comm|$gpu|$detail")
+    done
+}
+
+print_process_table() {
+    local pid_w=7 proc_w=15 gpu_w=24
+    if [ "$BOX_W" -ge 96 ]; then proc_w=17; gpu_w=28; fi
+    local detail_w=$(( BOX_W - pid_w - proc_w - gpu_w - 5 ))
+    [ "$detail_w" -lt 8 ] && detail_w=8
+    printf '  %s%-*s %-*s %-*s %s%s\n' "$C_BOLD" "$pid_w" "PID" "$proc_w" "PROCESS" "$gpu_w" "GPU" "DETAIL" "$C_RESET"
+    printf '  %s%-*s %-*s %-*s %s%s\n' "$C_DIM" \
+        "$pid_w" "$(hline "$pid_w" '─')" "$proc_w" "$(hline "$proc_w" '─')" \
+        "$gpu_w" "$(hline "$gpu_w" '─')" "$(hline "$detail_w" '─')" "$C_RESET"
+    if [ "${#PROC_ROWS[@]}" -eq 0 ]; then
+        printf '  %sNo GPU-bound processes found (no open DRM render / NVIDIA device nodes).%s\n' "$C_DIM" "$C_RESET"
+        return
+    fi
+    local row pid comm gpu detail i=0 max=${MAX_PROC:-12} total=${#PROC_ROWS[@]}
+    local fmt="  %-${pid_w}s %-${proc_w}.${proc_w}s %s%-${gpu_w}.${gpu_w}s%s %-${detail_w}.${detail_w}s\n"
+    while IFS='|' read -r pid comm gpu detail; do
+        i=$((i+1))
+        if [ "$i" -gt "$max" ]; then
+            printf '  %s… %d more%s\n' "$C_DIM" $(( total - max )) "$C_RESET"
+            break
+        fi
+        printf "$fmt" "$pid" "$comm" "$C_CYAN" "$gpu" "$C_RESET" "$detail"
+    done < <(printf '%s\n' "${PROC_ROWS[@]}" | sort -t'|' -k3,3 -k2,2 -k1,1n)
+}
+
+# ---------- Chrome check ----------
+gather_chrome() {
+    CH_PID=""; CH_OVERRIDE=""; CH_GPU=""; CH_FDS=""; CH_VERDICT=""; CH_CMD=""
+    local line pid args exe base fd link node seen=" " gpus="" nvidia_libs=0
+    # Find Chrome/Chromium GPU processes in one pgrep pass.
+    while IFS= read -r line; do
+        [ -z "$line" ] && continue
+        pid=${line%% *}
+        args=${line#* }
+        exe=${args%% *}
+        base=${exe##*/}
+        case "$base" in
+            chrome|google-chrome|google-chrome-stable|chromium|chromium-browser)
+                CH_PID="$pid"
+                CH_CMD=$(printf '%s' "$args" | tr -c '[:print:]' ' ' | sed 's/[[:space:]]\+/ /g')
+                CH_OVERRIDE=$(printf '%s' "$CH_CMD" | grep -oE -- '--render-node-override=[^ ]+' | head -n1 | cut -d= -f2)
+                break
+                ;;
+        esac
+    done < <(pgrep -af -- '--type=gpu-process' 2>/dev/null || true)
+
+    if [ -z "$CH_PID" ]; then
+        CH_VERDICT="Chrome is not running (no GPU process found)"
+        return 0
+    fi
+
+    while IFS='|' read -r link node; do
+        [ -z "$node" ] && continue
+        case "$seen" in *" $node "*) continue ;; esac
+        seen+="$node "
+        [ -n "$CH_FDS" ] && CH_FDS+=", "
+        if [ "$node" = "nvidia" ]; then CH_FDS+="/dev/nvidia* (NVIDIA dGPU)"
+        else CH_FDS+="/dev/dri/$node (${NODE_LABEL[$node]:-unknown})"; fi
+        if [ "$node" = "nvidia" ] || [ "${NODE_VENDOR[$node]:-}" = "0x10de" ]; then
+            case "$gpus" in *NVIDIA*) ;; *) gpus+="${gpus:+ / }NVIDIA dGPU" ;; esac
+        elif [ "${NODE_VENDOR[$node]:-}" = "0x1002" ]; then
+            case "$gpus" in *AMD*) ;; *) gpus+="${gpus:+ / }AMD iGPU" ;; esac
+        fi
+    done < <(find "/proc/$CH_PID/fd" -maxdepth 1 \
+        \( -lname '/dev/dri/renderD*' -o -lname '/dev/nvidia*' \) \
+        -printf '%l|%f\n' 2>/dev/null | while IFS='|' read -r l f; do
+            case "$l" in
+                /dev/dri/renderD*) printf '%s|%s\n' "$l" "${l##*/}" ;;
+                /dev/nvidia*)      printf '%s|nvidia\n' "$l" ;;
+            esac
+        done)
+
+    # X11/GLX Chrome keeps both DRM nodes open but actually renders through
+    # the NVIDIA libraries when PRIME offload is active.
+    if grep -qE 'libGLX_nvidia|libEGL_nvidia|libnvidia-glcore|libnvidia-egl' "/proc/$CH_PID/maps" 2>/dev/null; then
+        nvidia_libs=1
+    fi
+
+    if [ "$nvidia_libs" = 1 ]; then
+        CH_GPU="NVIDIA dGPU (NVIDIA GL libraries loaded)"
+    elif [ "${NODE_VENDOR[${CH_OVERRIDE##*/}]:-}" = "0x1002" ]; then
+        CH_GPU="AMD iGPU (${CH_OVERRIDE##*/})"
+    elif [ "${NODE_VENDOR[${CH_OVERRIDE##*/}]:-}" = "0x10de" ]; then
+        CH_GPU="NVIDIA dGPU (${CH_OVERRIDE##*/})"
+    elif [ -n "$gpus" ]; then
+        CH_GPU="$gpus"
+    else
+        CH_GPU="unknown"
+    fi
+    case "$CH_GPU" in
+        *AMD*NVIDIA*|*NVIDIA*AMD*) CH_VERDICT="Chrome appears to use BOTH GPUs (see render nodes)" ;;
+        *NVIDIA*) CH_VERDICT="Chrome is using the NVIDIA dGPU" ;;
+        *AMD*)    CH_VERDICT="Chrome is using the AMD iGPU" ;;
+        *)        CH_VERDICT="Could not determine Chrome's GPU" ;;
+    esac
+}
+
+# ---------- Dashboard ----------
+gather_all() {
+    discover_nodes
+    gather_amd
+    gather_nvidia
+    collect_processes
+    gather_chrome
+}
+
+get_term_cols() {
+    local w=""
+    if [ -t 0 ] || [ -t 1 ] || [ -t 2 ]; then
+        w=$( { stty size < /dev/tty; } 2>/dev/null | awk '{print $2}')
+        if [ -z "$w" ] || [ "$w" = "0" ]; then
+            w=$(tput cols 2>/dev/null || true)
+        fi
+    fi
+    [ -z "$w" ] && w=${COLUMNS:-100}
+    [[ "$w" =~ ^[0-9]+$ ]] && [ "$w" -gt 0 ] || w=100
+    printf '%s' "$w"
+}
+
+get_term_rows() {
+    local h=""
+    if [ -t 0 ] || [ -t 1 ] || [ -t 2 ]; then
+        h=$( { stty size < /dev/tty; } 2>/dev/null | awk '{print $1}')
+        if [ -z "$h" ] || [ "$h" = "0" ]; then
+            h=$(tput lines 2>/dev/null || true)
+        fi
+    fi
+    [ -z "$h" ] && h=${LINES:-40}
+    [[ "$h" =~ ^[0-9]+$ ]] && [ "$h" -gt 0 ] || h=40
+    printf '%s' "$h"
+}
+
+render_dashboard() {
+    BOX_W=$(get_term_cols)
+    [ "$BOX_W" -lt 60 ] && BOX_W=60
+    [ "$BOX_W" -gt 118 ] && BOX_W=118
+    local ROWS
+    ROWS=$(get_term_rows)
+    MAX_PROC=$(( ROWS - 31 ))
+    [ "$MAX_PROC" -lt 4 ] && MAX_PROC=4
+    [ "$MAX_PROC" -gt 18 ] && MAX_PROC=18
+    local host now mode supported render_summary
+    host=$(hostname 2>/dev/null || echo "$HOSTNAME")
+    now=$(date '+%Y-%m-%d %H:%M:%S')
+    mode=$(supergfxctl -g 2>/dev/null || echo "unknown")
+    supported=$(supergfxctl -s 2>/dev/null | tr -d '[]' | tr ',' ' ' | awk '{$1=$1; gsub(/ /," / "); print}')
+    [ -z "$supported" ] && supported="unknown"
+    render_summary=$(node_list_summary)
+    [ -z "$render_summary" ] && render_summary="no DRM render nodes found"
+
+    printf '%s╭%s╮%s\n' "$C_CYAN" "$(hline $((BOX_W - 2)))" "$C_RESET"
+    boxline "phme-gpu   |   $host   |   $now"
+    boxline "Graphics mode: $mode    Supported: $supported"
+    boxline "Render nodes: $render_summary"
+    printf '%s╰%s╯%s\n' "$C_CYAN" "$(hline $((BOX_W - 2)))" "$C_RESET"
+
+    # AMD card
+    section "GPU 1  ·  AMD Radeon 780M (iGPU)  ·  ${AMD_RENDER:-renderD128}"
+    printf '  Utilization  %s\n' "$(make_bar "$AMD_BUSY")"
+    printf '  Memory       %s / %s\n' "$AMD_USED" "$AMD_TOTAL"
+    printf '  Temp / Power %s   %s   %svendor %s%s\n' "$AMD_TEMP" "$AMD_POWER" "$C_DIM" "${NODE_VENDOR[${AMD_RENDER:-renderD128}]:-0x1002}" "$C_RESET"
+
+    # NVIDIA card
+    if [ "$NV_OK" = 1 ]; then
+        section "GPU 2  ·  $NV_NAME  ·  ${NV_RENDER:-renderD129}"
+        printf '  Utilization  %s\n' "$(make_bar "$NV_UTIL_PCT")"
+        printf '  Memory       %s\n' "$(make_bar "$NV_MEM_PCT")"
+        printf '  VRAM         %s / %s\n' "$NV_USED" "$NV_TOTAL"
+        printf '  Temp / Power %s   %s\n' "$NV_TEMP" "$NV_POWER"
+    else
+        section "GPU 2  ·  NVIDIA dGPU  ·  ${NV_RENDER:-renderD129}"
+        printf '  %snvidia-smi unavailable or no NVIDIA GPU reported%s\n' "$C_DIM" "$C_RESET"
+    fi
+
+    # Process table
+    section "GPU PROCESSES  ·  processes holding render / NVIDIA device nodes"
+    print_process_table
+
+    # Chrome panel
+    section "CHROME CHECK"
+    if [ -n "$CH_PID" ]; then
+        printf '  GPU process  : %sPID %s%s\n' "$C_BOLD" "$CH_PID" "$C_RESET"
+        printf '  Render node  : %s\n' "${CH_OVERRIDE:-none in cmdline (auto-selected)}"
+        printf '  GPU          : %s%s%s\n' "$C_CYAN" "$CH_GPU" "$C_RESET"
+        printf '  Open nodes   : %s\n' "${CH_FDS:-none found}"
+        printf '  Verdict      : %s%s%s\n' "$C_GREEN" "$CH_VERDICT" "$C_RESET"
+    else
+        printf '  %sChrome is not running (no GPU process found).%s\n' "$C_DIM" "$C_RESET"
+    fi
+    local hint="Run on NVIDIA: phme-gpu run <app>   (env: __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia)"
+    printf '  %s%-.*s%s\n' "$C_DIM" "$((BOX_W - 8))" "$hint" "$C_RESET"
+
+    if [ "$TUI" = 1 ]; then
+        if [ "${PAUSED:-0}" = 1 ]; then
+            printf '\n  %s● PAUSED%s  —  p/space resume   r refresh   q quit   (every %ss)\n' "$C_YELLOW" "$C_RESET" "$INTERVAL"
+        else
+            printf '\n  %sq%s quit   %sr%s refresh   %sp%s pause   ·   every %ss\n' "$C_DIM" "$C_RESET" "$C_DIM" "$C_RESET" "$C_DIM" "$C_RESET" "$INTERVAL"
+        fi
+    fi
+}
+
+run_tui() {
+    TUI=1
+    PAUSED=0
+    if [ ! -t 1 ]; then
+        TUI=0
+        gather_all
+        render_dashboard
+        return 0
+    fi
+    cleanup() {
+        printf '\033[0m\033[?25h\033[?1049l'
+    }
+    trap cleanup EXIT
+    trap 'exit 130' INT TERM
+    printf '\033[?1049h\033[?25l\033[2J\033[H'
+
+    local key now next_refresh force_refresh=1 stdin_tty=0
+    [ -t 0 ] && stdin_tty=1
+    next_refresh=0
+
+    while :; do
+        now=$(date +%s)
+        if [ "$force_refresh" = 1 ] || { [ "$PAUSED" != 1 ] && [ "$now" -ge "$next_refresh" ]; }; then
+            force_refresh=0
+            gather_all
+            printf '\033[H\033[2J'
+            render_dashboard
+            next_refresh=$(( $(date +%s) + INTERVAL ))
+        fi
+        if [ "$stdin_tty" = 1 ]; then
+            if IFS= read -rsn1 -t 0.1 key; then
+                case "${key:-}" in
+                    q|Q|$'\003') break ;;
+                    p|P|' ')
+                        PAUSED=$((1 - PAUSED))
+                        if [ "$PAUSED" = 0 ]; then
+                            force_refresh=1
+                        else
+                            printf '\033[H\033[2J'
+                            render_dashboard
+                        fi
+                        ;;
+                    r|R) force_refresh=1 ;;
+                esac
+            fi
+        else
+            sleep 0.2
+        fi
+    done
+}
+
+# ---------- Per-app NVIDIA launcher ----------
+cmd_run() {
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            -h|--help) usage; exit 0 ;;
+            --) shift; break ;;
+            *) break ;;
+        esac
+    done
+    [ "$#" -gt 0 ] || die "run: missing command (usage: phme-gpu run <command> [args...])"
+    local cmd="$1"
+    # Friendly shortcuts
+    case "$cmd" in
+        chrome|google-chrome|google-chrome-stable)
+            if ! have "$cmd"; then
+                local c
+                for c in google-chrome-stable google-chrome chromium chromium-browser; do
+                    if have "$c"; then cmd="$c"; break; fi
+                done
+            fi
+            ;;
+        vscode|vs-code|visual-studio-code)
+            cmd="code"
+            ;;
+    esac
+    if [[ "$cmd" == */* ]]; then
+        [ -x "$cmd" ] || die "run: not executable: $cmd"
+    else
+        have "$cmd" || die "run: command not found: $cmd"
+    fi
+    local base="${cmd##*/}"
+    local -a extra=()
+    local a has_ozone=0 has_scale=0
+    for a in "$@"; do
+        case "$a" in
+            --ozone-platform|--ozone-platform=*) has_ozone=1 ;;
+            --force-device-scale-factor|--force-device-scale-factor=*) has_scale=1 ;;
+        esac
+    done
+    local is_chromium=0 app_label=""
+    case "$base" in
+        google-chrome|google-chrome-stable|chrome|chromium|chromium-browser)
+            is_chromium=1; app_label="Chrome/Chromium"
+            ;;
+        code|code-insiders|codium|cursor)
+            is_chromium=1; app_label="VS Code ($base)"
+            ;;
+    esac
+    if [ "$is_chromium" = 1 ]; then
+        if [ "$has_ozone" = 0 ]; then
+            # Native Wayland Chromium/Electron ignores NVIDIA PRIME offload;
+            # XWayland (X11 ozone) renders through the NVIDIA GLX libraries.
+            extra+=(--ozone-platform=x11)
+        fi
+        if [ "$has_scale" = 0 ]; then
+            local scale=""
+            if [ -n "${PHME_CHROME_SCALE:-}" ]; then
+                scale="$PHME_CHROME_SCALE"
+            elif have hyprctl && have jq; then
+                local raw
+                raw=$(hyprctl monitors -j 2>/dev/null | jq -r '([.[] | select(.focused == true)][0] // .[0]) | .scale // empty' 2>/dev/null)
+                if [[ "$raw" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+                    scale=$(awk -v s="$raw" 'BEGIN { printf "%.4f", s }')
+                    # Native VS Code (Electron/GTK) also applies the GNOME
+                    # text-scaling-factor on top of the monitor scale, so an
+                    # X11 launch must include it to match the Wayland UI size.
+                    case "$base" in
+                        code|code-insiders|codium|cursor)
+                            local tsf
+                            tsf=$(gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null | tr -d "'[:space:]")
+                            if [[ "$tsf" =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+                                scale=$(awk -v s="$scale" -v t="$tsf" 'BEGIN { printf "%.4f", s * t }')
+                            fi
+                            ;;
+                    esac
+                fi
+            fi
+            # Hyprland sets xwayland:force_zero_scaling=true, so X11 apps
+            # would otherwise render at 1x (tiny on HiDPI displays).
+            if [ -n "$scale" ] && [ "$scale" != "1.0000" ]; then
+                extra+=("--force-device-scale-factor=$scale")
+            fi
+        fi
+        local running=0
+        case "$base" in
+            google-chrome*|chrome) pgrep -u "$(id -u)" -x chrome >/dev/null 2>&1 && running=1
+                                     pgrep -u "$(id -u)" -x chromium >/dev/null 2>&1 && running=1 ;;
+            *chromium*)             pgrep -u "$(id -u)" -x chromium >/dev/null 2>&1 && running=1 ;;
+            code*)                  pgrep -u "$(id -u)" -x "$base" >/dev/null 2>&1 && running=1
+                                     pgrep -u "$(id -u)" -x code >/dev/null 2>&1 && running=1 ;;
+            *)                      pgrep -u "$(id -u)" -x "$base" >/dev/null 2>&1 && running=1 ;;
+        esac
+        if [ "$running" = 1 ]; then
+            printf 'phme-gpu: WARNING: %s is already running. Close all its windows first, or pass --user-data-dir=<new dir>, otherwise this launch forwards to the existing (iGPU) process and ignores the NVIDIA environment.\n' "$app_label" >&2
+        fi
+    fi
+    local -a launch=("$cmd" "${extra[@]}" "${@:2}")
+    printf 'phme-gpu: launching on NVIDIA dGPU: %s %s\n' "$cmd" "${extra[*]:-}" >&2
+    if have switcherooctl && switcherooctl launch -g 1 true >/dev/null 2>&1; then
+        exec switcherooctl launch -g 1 "${launch[@]}"
+    fi
+    if have prime-run; then
+        exec prime-run "${launch[@]}"
+    fi
+    exec env __NV_PRIME_RENDER_OFFLOAD=1 __VK_LAYER_NV_optimus=NVIDIA_only \
+        VK_LOADER_DRIVERS_SELECT='*nvidia*' __GLX_VENDOR_LIBRARY_NAME=nvidia "${launch[@]}"
+}
+
+# ---------- Main ----------
+main() {
+    local arg
+    if [ "${1:-}" = "run" ]; then
+        shift
+        cmd_run "$@"
+        exit 0
+    fi
+    while [ "$#" -gt 0 ]; do
+        arg="$1"
+        case "$arg" in
+            --once|once) ONCE=1 ;;
+            --interval)
+                [ "$#" -ge 2 ] || die "--interval needs a number"
+                shift
+                [[ "$1" =~ ^[0-9]+$ ]] && [ "$1" -ge 1 ] && [ "$1" -le 60 ] || die "invalid interval: $1"
+                INTERVAL="$1"
+                ;;
+            --interval=*)
+                INTERVAL="${arg#*=}"
+                [[ "$INTERVAL" =~ ^[0-9]+$ ]] && [ "$INTERVAL" -ge 1 ] && [ "$INTERVAL" -le 60 ] || die "invalid interval: $INTERVAL"
+                ;;
+            -h|--help|help) usage; exit 0 ;;
+            *) usage >&2; exit 2 ;;
+        esac
+        shift
+    done
+    if [ "$ONCE" = 1 ]; then
+        TUI=0
+        gather_all
+        render_dashboard
+    else
+        run_tui
+    fi
+}
+
+main "$@"
