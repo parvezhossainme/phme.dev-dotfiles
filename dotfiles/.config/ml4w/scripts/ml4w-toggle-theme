@@ -4,6 +4,7 @@
 GTK3_SETTINGS_FILE="$HOME/.config/gtk-3.0/settings.ini"
 GTK4_SETTINGS_FILE="$HOME/.config/gtk-4.0/settings.ini"
 KEY="gtk-application-prefer-dark-theme"
+THEME_KEY="gtk-theme-name"
 
 # Check if GTK3 settings file exists
 if [ ! -f "$GTK3_SETTINGS_FILE" ]; then
@@ -21,12 +22,16 @@ case "$current" in
         # Currently dark -> switch to light
         gtk3_value=0
         gtk4_value=false
+        gtk_theme_name=Adwaita
+        color_scheme=prefer-light
         message="Switched to light theme."
         ;;
     *)
         # Currently light, unset or unrecognised -> switch to dark
         gtk3_value=1
         gtk4_value=true
+        gtk_theme_name=Adwaita-dark
+        color_scheme=prefer-dark
         message="Switched to dark theme."
         ;;
 esac
@@ -34,8 +39,24 @@ esac
 # Assign the new value instead of rewriting one specific spelling, so the
 # toggle works regardless of how the current value happens to be written.
 sed -i "s/^$KEY=.*/$KEY=$gtk3_value/" "$GTK3_SETTINGS_FILE"
+if grep -q "^$THEME_KEY=" "$GTK3_SETTINGS_FILE"; then
+    sed -i "s/^$THEME_KEY=.*/$THEME_KEY=$gtk_theme_name/" "$GTK3_SETTINGS_FILE"
+else
+    echo "$THEME_KEY=$gtk_theme_name" >> "$GTK3_SETTINGS_FILE"
+fi
 if [ -f "$GTK4_SETTINGS_FILE" ]; then
     sed -i "s/^$KEY=.*/$KEY=$gtk4_value/" "$GTK4_SETTINGS_FILE"
+    if grep -q "^$THEME_KEY=" "$GTK4_SETTINGS_FILE"; then
+        sed -i "s/^$THEME_KEY=.*/$THEME_KEY=$gtk_theme_name/" "$GTK4_SETTINGS_FILE"
+    else
+        echo "$THEME_KEY=$gtk_theme_name" >> "$GTK4_SETTINGS_FILE"
+    fi
+fi
+
+# Apply immediately so Chrome's Device mode and other GTK apps follow the switch.
+if command -v gsettings >/dev/null 2>&1; then
+    gsettings set org.gnome.desktop.interface gtk-theme "$gtk_theme_name" 2>/dev/null || true
+    gsettings set org.gnome.desktop.interface color-scheme "$color_scheme" 2>/dev/null || true
 fi
 
 echo "$message"
