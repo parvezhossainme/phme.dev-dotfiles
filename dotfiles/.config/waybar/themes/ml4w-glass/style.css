@@ -11,7 +11,7 @@
  * ----------------------------------------------------- */
 
  * {
-    font-family: "Fira Sans Semibold", "Font Awesome 7 Free", "Font Awesome 7 Brands", "Font Awesome 6 Free", "Font Awesome 6 Brands", FontAwesome, "Material Icons", Roboto, Helvetica, Arial, sans-serif;
+    font-family: "Fira Sans Semibold", "Font Awesome 7 Free", "Font Awesome 7 Brands", "Font Awesome 6 Free", "Font Awesome 6 Brands", FontAwesome, "FiraCode Nerd Font", "Material Icons", Roboto, Helvetica, Arial, sans-serif;
     border: none;
     border-radius: 0px;
 }
@@ -56,9 +56,9 @@ window#waybar {
 }
 
 label.module {
-    font-size: 14px;
-    margin-left: 8px;
-    margin-right: 8px;
+    font-size: 16px;
+    margin-left: 0px;
+    margin-right: 12px;
     border-radius: 5px;
 }
 
@@ -84,14 +84,16 @@ label.module:hover {
 
 #workspaces {
     padding: 5px 3px 5px 3px;
-    min-width: 176px;
+    margin: 0px 10px 0px 0px;
 }
 
 #workspaces button {
     color: @on_surface;
-    border-radius: 3px;
+    border-radius: 8px;
     padding:0px 5px 0px 5px;
     margin:0px 2px 0px 2px;
+    min-width: 30px;
+    font-size: 16px;
     transition: all 0.3s ease-in-out;
     border: 1px solid transparent;
 }
@@ -100,14 +102,13 @@ label.module:hover {
     background:alpha(@primary,0.2);
     border: 1px solid transparent;
     transition: all 0.3s ease-in-out;
-    min-width: 30px;
     border-radius: 8px;
     box-shadow: inset 1px 2px 2px rgba(255, 255, 255, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.8);
 }
 
 #workspaces button:hover {
     background:alpha(@secondary,0.2);
-    border-radius: 15px;
+    border-radius: 8px;
 }
 
 /* -----------------------------------------------------
@@ -167,6 +168,8 @@ window#waybar.empty #window {
 #custom-ml4w-welcome {
     margin-top:5px;
     margin-bottom:5px;
+    margin-right:12px;
+    font-size:20px;
 }
 
 /* -----------------------------------------------------
@@ -184,8 +187,8 @@ window#waybar.empty #window {
  * ----------------------------------------------------- */
 
 #custom-appmenu {
-    padding-right:3px;
-    padding-left:5px;
+    padding: 2px 10px 0px 10px;
+    margin-right: 12px;
 }
 
 #custom-appmenu:hover {
@@ -210,6 +213,7 @@ window#waybar.empty #window {
 
 #custom-notification {
     font-size: 20px;
+    margin-right: 12px;
     font-family: "Material Icons";
     color: @icon_color;
 }
@@ -219,6 +223,8 @@ window#waybar.empty #window {
  * ----------------------------------------------------- */
 
 #custom-exit {
+    font-size: 20px;
+    margin-right: 12px;
 }
 
 /* -----------------------------------------------------
@@ -246,8 +252,9 @@ window#waybar.empty #window {
  * ----------------------------------------------------- */
 
 #disk,#memory,#cpu,#language {
-    margin:0px;
+    margin:0px 12px 0px 0px;
     padding:0px;
+    font-size:16px;
 }
 
 #language {
@@ -258,6 +265,8 @@ window#waybar.empty #window {
  * ----------------------------------------------------- */
 
 #power-profiles-daemon {
+    font-size: 20px;
+    margin-right: 12px;
 }
 
 /* -----------------------------------------------------
@@ -265,8 +274,8 @@ window#waybar.empty #window {
  * ----------------------------------------------------- */
 
 #clock {
-    margin-left: 12px;
-    margin-right: 12px;
+    margin-left: 0px;
+    margin-right: 0px;
 }
 
 #clock:hover {
@@ -352,7 +361,7 @@ window#waybar.empty #window {
  * ----------------------------------------------------- */
 
 #tray {
-    padding: 0px 5px 0px 10px;
+    padding: 0px 12px 0px 0px;
 }
 
 #tray > .passive {
