@@ -1,33 +1,28 @@
 /*
-#  ____        __ _  
-# |  _ \ ___  / _(_) 
-# | |_) / _ \| |_| | 
-# |  _ < (_) |  _| | 
-# |_| \_\___/|_| |_| 
-#                    
-# by Stephan Raabe (2023) 
-# ----------------------------------------------------- 
-*/
+ * PHME Rofi launcher — kasumi-inspired layout
+ * Left: wallpaper panel + vertical mode switcher
+ * Right: dark card with search pill, results list, footer hints
+ */
 
 /* ---- Configuration ---- */
 configuration {
-    modi:                       "drun,filebrowser,window,run";
+    modi:                       "drun,window,filebrowser,run";
     font:                       "Fira Sans 11";
     show-icons:                 true;
     icon-theme:                 "kora";
-    display-drun:                " ";
-    display-run:                 " ";
-    display-filebrowser:         "";
-    display-window:              "";
-	drun-display-format:        "{name}";
+    display-drun:               "  Apps";
+    display-window:             "  Windows";
+    display-filebrowser:        "  Files";
+    display-run:                "  Run";
+    drun-display-format:        "{name}";
     hover-select:               false;
     scroll-method:              1;
     me-select-entry:            "";
     me-accept-entry:            "MousePrimary";
     window-format:              "{w} · {c} · {t}";
-    click-to-exit: true;
-    close-on-delete: true;
-    kb-cancel: "Escape,MousePrimary";    
+    click-to-exit:              true;
+    close-on-delete:            true;
+    kb-cancel:                  "Escape,MousePrimary";
 }
 
 /* ---- Load font ---- */
@@ -39,119 +34,139 @@ configuration {
 /* ---- Load wallpaper ---- */
 @import "~/.cache/ml4w/hyprland-dotfiles/current_wallpaper.rasi"
 
-/* ---- Load border width ---- */
-@import "~/.config/ml4w/settings/rofi-border.rasi"
-
-/* ---- Load border radius ---- */
-@import "~/.config/ml4w/settings/rofi-border-radius.rasi"
-
-// Main //
+/* ---- Window ---- */
 window {
-    height:                      35em;
-    width:                       56em;
+    width:                       65em;
+    height:                      34em;
+    location:                    "south";
+    anchor:                      "south";
+    y-offset:                    2.2em;
+    x-offset:                    0em;
     transparency:                "real";
     fullscreen:                  false;
     enabled:                     true;
     cursor:                      "default";
     spacing:                     0em;
     padding:                     0em;
-    border:                      @border-width;
-    border-color:                @primary;
-    border-radius:               @border-radius;
-    background-color:            @background;
+    border:                      0px;
+    border-color:                transparent;
+    border-radius:               0em;
+    background-color:            transparent;
 }
 
 mainbox {
     enabled:                     true;
-    spacing:                     0em;
+    spacing:                     0.75em;
     padding:                     0em;
     orientation:                 horizontal;
-    children:                    [ "imagebox" , "listbox" ];
+    children:                    [ "imagebox", "contentbox" ];
     background-color:            transparent;
-    background-image:            @current-image;
 }
 
+/* ---- Left wallpaper panel + modes ---- */
 imagebox {
-    padding:                     20px;
-    background-color:            transparent;
+    width:                       16em;
+    expand:                      false;
+    padding:                     1.25em 1em;
+    spacing:                     0.5em;
+    border-radius:               1.75em;
+    background-color:            @surface;
+    background-image:            @current-image;
     orientation:                 vertical;
-    children:                    [ "inputbar", "dummy", "mode-switcher" ];
+    children:                    [ "dummy", "mode-switcher" ];
 }
 
 dummy {
+    expand:                      true;
     background-color:            transparent;
 }
 
-// Modes //
 mode-switcher {
-    orientation:                 horizontal;
-    width:                       6.6em;
+    orientation:                 vertical;
+    width:                       100%;
     enabled:                     true;
-    padding:                     1.5em;
-    spacing:                     1.5em;
+    padding:                     0em;
+    spacing:                     0.4em;
     background-color:            transparent;
 }
 
 button {
-    padding:                     15px;
-    border-radius:               2em;
-    border:                      0;    
+    padding:                     0.7em 0.9em;
+    border-radius:               1.1em;
+    border:                      0px;
     cursor:                      pointer;
-    background-color:            @background;
+    background-color:            rgba(26, 17, 16, 0.72);
     text-color:                  @on-surface;
+    horizontal-align:            0.0;
 }
 
 button selected {
-    padding:                     15px;
-    border-radius:               2em;    
-    background-color:            @surface;
-    text-color:                  @on-surface;
+    padding:                     0.7em 0.9em;
+    border-radius:               1.1em;
+    background-color:            @primary;
+    text-color:                  @on-primary;
+    horizontal-align:            0.0;
 }
 
-// Inputs //
+/* ---- Right card ---- */
+contentbox {
+    orientation:                 vertical;
+    spacing:                     0.75em;
+    padding:                     1em;
+    border-radius:               1.75em;
+    background-color:            @surface;
+    width:                       48em;
+    expand:                      false;
+    children:                    [ "inputbar", "listbox", "textbox-hint" ];
+}
+
 inputbar {
     enabled:                     true;
-    margin: 1em;
+    margin:                      0em;
+    padding:                     0.8em 1.1em;
+    spacing:                     0.65em;
     children:                    [ "textbox-prompt-colon", "entry" ];
-    border-radius:               2em;
-    background-color:            @surface;
+    border:                      0px;
+    border-radius:               1.5em;
+    background-color:            @surface-container;
 }
 
 textbox-prompt-colon {
     enabled:                     true;
     expand:                      false;
-    str:                         "  ";
-    padding:                     1em 0.3em 0 0;
-    text-color:                  @on-surface;
+    str:                         "";
+    padding:                     0em;
+    text-color:                  @on-surface-variant;
     background-color:            transparent;
 }
 
 entry {
     enabled:                     true;
     spacing:                     1em;
-    padding:                     1em;
+    padding:                     0em;
     text-color:                  @on-surface;
     cursor:                      text;
     placeholder:                 "Search";
     background-color:            transparent;
-    placeholder-color:           inherit;
+    placeholder-color:           @on-surface-variant;
 }
 
-// Lists //
+/* ---- Results ---- */
 listbox {
     padding:                     0em;
     spacing:                     0em;
-    orientation:                 horizontal;
+    orientation:                 vertical;
+    expand:                      true;
     children:                    [ "listview" ];
-    background-color:            @background;
+    background-color:            transparent;
 }
 
 listview {
-    padding:                     1.5em;
-    spacing:                     0.5em;
+    padding:                     0.15em 0em;
+    spacing:                     0.35em;
     enabled:                     true;
     columns:                     1;
-    lines:                       1;
+    lines:                       6;
     cycle:                       true;
     dynamic:                     true;
     scrollbar:                   false;
@@ -164,69 +179,44 @@ listview {
     text-color:                  @on-surface;
 }
 
-
-// Elements //
 element {
     enabled:                     true;
-    spacing:                     10px;
-    padding:                     0.5em;
+    orientation:                 horizontal;
+    children:                    [ "element-icon", "element-text" ];
+    spacing:                     0.8em;
+    padding:                     0.55em 0.8em;
+    border-radius:               1.1em;
     cursor:                      pointer;
     background-color:            transparent;
     text-color:                  @on-surface;
 }
 
 element selected.normal {
-    background-color:            @surface;
+    background-color:            @surface-container-high;
     text-color:                  @on-surface;
-    border-radius:               1.5em;
+    border-radius:               1.1em;
+    border:                      0em 0em 0em 0.22em;
+    border-color:                @primary;
 }
 
-element normal.normal {
-    background-color:            inherit;
-    text-color:                  @on-surface;
-}
-
-element normal.urgent {
-    background-color:            inherit;
-    text-color:                  @on-surface;
-}
-
-element normal.active {
-    background-color:            inherit;
-    text-color:                  @on-surface;
-}
-
-element selected.urgent {
-    background-color:            inherit;
-    text-color:                  @on-surface;
-}
-
+element normal.normal,
+element normal.urgent,
+element normal.active,
+element alternate.normal,
+element alternate.urgent,
+element alternate.active,
+element selected.urgent,
 element selected.active {
-    background-color:            inherit;
-    text-color:                  @on-surface;
-}
-
-element alternate.normal {
-    background-color:            inherit;
-    text-color:                  @on-surface;
-}
-
-element alternate.urgent {
-    background-color:            inherit;
-    text-color:                  @on-surface;
-}
-
-element alternate.active {
-    background-color:            inherit;
+    background-color:            transparent;
     text-color:                  @on-surface;
 }
 
 element-icon {
-    size:                        3em;
+    size:                        2.6em;
     cursor:                      inherit;
     background-color:            transparent;
     text-color:                  inherit;
-    border-radius:               0em;
+    border-radius:               0.6em;
 }
 
 element-text {
@@ -237,10 +227,22 @@ element-text {
     text-color:                  inherit;
 }
 
-// Error message //
+textbox-hint {
+    str:                         "↑↓  select    Enter  open    Tab  mode    Esc  close";
+    width:                       100%;
+    expand:                      false;
+    horizontal-align:            1.0;
+    vertical-align:              0.5;
+    padding:                     0.1em 0.35em 0em 0em;
+    font:                        "Fira Sans 9";
+    text-color:                  @on-surface-variant;
+    background-color:            transparent;
+}
+
+/* ---- Error message ---- */
 error-message {
     text-color:                  @on-surface;
-    background-color:            @background;
+    background-color:            @surface;
     text-transform:              capitalize;
     children:                    [ "textbox" ];
 }
