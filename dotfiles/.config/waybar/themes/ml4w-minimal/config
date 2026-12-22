@@ -46,6 +46,7 @@
     },
     // Modules Left
     "modules-left": [
+        "clock",
         "custom/appmenuicon",
         "hyprland/workspaces",
         //"group/quicklinks",
@@ -67,10 +68,9 @@
         "power-profiles-daemon",
         "group/hardware",
         "group/tools",
-        "custom/exit",
-        "clock",
         "tray",
         "custom/notification",
-        "custom/ml4w-welcome"
+        "custom/ml4w-welcome",
+        "custom/exit"
     ]
 }

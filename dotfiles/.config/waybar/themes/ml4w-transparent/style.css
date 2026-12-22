@@ -215,7 +215,7 @@ color: @icon_color;
 
 #custom-exit {
     font-size: 20px;
-    margin-right: 12px;
+    margin-right: 0px;
 }
 
 /* -----------------------------------------------------
@@ -266,7 +266,7 @@ color:@on_error;
 
 #clock {
 margin-left: 0px;
-margin-right: 0px;
+margin-right: 12px;
 }
 
 #clock:hover {

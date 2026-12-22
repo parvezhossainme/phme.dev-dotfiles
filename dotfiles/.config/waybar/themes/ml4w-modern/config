@@ -13,6 +13,7 @@
     ],
     // Modules Left
     "modules-left": [
+        "clock",
         "custom/appmenu",
         "hyprland/workspaces",
         "wlr/taskbar",
@@ -37,8 +38,7 @@
         "group/tools",
         "tray",
         "custom/notification",
-        "custom/exit",
         "custom/ml4w-welcome",
-        "clock"
+        "custom/exit"
     ]
 }
