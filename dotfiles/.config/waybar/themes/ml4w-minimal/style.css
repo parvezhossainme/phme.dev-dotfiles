@@ -37,11 +37,11 @@ window#waybar {
 }
 
 .modules-left {
-    padding-left: 10px;
+    padding-left: 8px;
 }
 
 .modules-right {
-    padding-right: 10px;
+    padding-right: 8px;
 }
 
 /* -----------------------------------------------------
@@ -49,7 +49,7 @@ window#waybar {
  * ----------------------------------------------------- */
 
  #workspaces {
-    margin: 3px 7px 3px 3px;
+    margin: 0px 9px 0px 0px;
     border: 0px;
     font-size: 16px;
     color: @textcolor1;
@@ -57,8 +57,8 @@ window#waybar {
 
 #workspaces button {
     border: 0px;
-    margin:4px 5px 4px 0px;
-    padding:0px 4px 0px 4px;
+    margin: 3px 3px 3px 0px;
+    padding: 0px 6px 0px 6px;
     min-width: 30px;
     font-size: 16px;
     border-radius: 8px;
@@ -102,7 +102,7 @@ tooltip label {
     margin: 0px 12px 0px 0px;
     border-radius: 12px;
     color:@textcolor;
-    font-size:14px;
+    font-size:16px;
     font-weight:normal;
 }
 
@@ -233,7 +233,7 @@ window#waybar.empty #window {
 
  #idle_inhibitor {
     margin-right: 12px;
-    font-size: 16px;
+    font-size: 22px;
     font-weight: bold;
     color: @iconcolor;
 }
@@ -273,7 +273,7 @@ window#waybar.empty #window {
  * ----------------------------------------------------- */
 
 #custom-exit {
-    margin: 0px 2px 0px 0px;
+    margin: 0px 4px 0px 0px;
     padding: 0px 0px 0px 12px;
     border-left: 1px solid rgba(255, 255, 255, 0.35);
     font-size:20px;
@@ -404,7 +404,7 @@ window#waybar.empty #window {
     font-size: 16px;
     color: @textcolor;
     border-radius: 15px;
-    margin: 10px 12px 10px 0px;
+    margin: 0px 12px 0px 0px;
 }
 
 #bluetooth.off {
@@ -421,7 +421,7 @@ window#waybar.empty #window {
     font-size: 16px;
     color: @textcolor;
     border-radius: 15px;
-    margin: 10px 12px 10px 0px;
+    margin: 0px 12px 0px 0px;
 }
 
 #battery.charging, #battery.plugged {
