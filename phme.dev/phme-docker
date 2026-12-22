@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# phme-docker — manually turn Docker on or off
+#
+# Docker is kept off by default. Use `phme-docker on` to enable + start it,
+# and `phme-docker off` to stop + disable it again.
+
+set -euo pipefail
+
+UNITS=(docker.service docker.socket)
+
+usage() {
+    cat <<'EOF'
+Usage: phme-docker <command>
+
+Commands:
+  on      Enable and start Docker (starts now and on boot)
+  off     Stop and disable Docker (nothing runs on boot until `on`)
+  status  Show Docker service, socket and daemon state
+  help    Show this help
+
+Note: turning Docker on/off uses sudo.
+EOF
+}
+
+info()    { printf ':: %s\n' "$*"; }
+warn()    { printf '!! %s\n' "$*" >&2; }
+die()     { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+need_cmd() {
+    command -v "$1" >/dev/null 2>&1 || die "missing required command: $1"
+}
+
+run_systemctl() {
+    if [ "$(id -u)" -eq 0 ]; then
+        systemctl "$@"
+    else
+        need_cmd sudo
+        sudo systemctl "$@"
+    fi
+}
+
+cmd_on() {
+    need_cmd systemctl
+    run_systemctl enable --now "${UNITS[@]}"
+    info "Docker is ON (enabled + started)."
+    cmd_status
+}
+
+cmd_off() {
+    need_cmd systemctl
+    run_systemctl disable --now "${UNITS[@]}"
+    info "Docker is OFF (stopped + disabled)."
+    cmd_status
+}
+
+unit_state() {
+    # $1 = unit, $2 = property (UnitFileState or ActiveState)
+    systemctl show -p "$2" --value "$1" 2>/dev/null || echo "unknown"
+}
+
+cmd_status() {
+    need_cmd systemctl
+    local unit enabled active
+    for unit in "${UNITS[@]}"; do
+        enabled=$(unit_state "$unit" UnitFileState)
+        active=$(unit_state "$unit" ActiveState)
+        printf '%-16s enabled: %-10s active: %s\n' "$unit" "${enabled:-unknown}" "${active:-unknown}"
+    done
+    if pgrep -x dockerd >/dev/null 2>&1; then
+        printf 'dockerd          running (PID %s)\n' "$(pgrep -x dockerd | paste -sd, -)"
+    else
+        printf 'dockerd          not running\n'
+    fi
+    if [ -S /var/run/docker.sock ]; then
+        printf 'docker.sock      present\n'
+    else
+        printf 'docker.sock      absent\n'
+    fi
+}
+
+main() {
+    local cmd=${1:-help}
+    shift || true
+    case "$cmd" in
+        on)      cmd_on ;;
+        off)     cmd_off ;;
+        status)  cmd_status ;;
+        help|-h|--help) usage ;;
+        *) usage >&2; exit 2 ;;
+    esac
+}
+
+main "$@"
