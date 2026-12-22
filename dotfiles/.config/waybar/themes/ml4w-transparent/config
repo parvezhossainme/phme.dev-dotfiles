@@ -14,9 +14,9 @@
     // Modules Left
     "modules-left": [
         "clock",
-        "custom/appmenu",
+        //"custom/appmenu",
         "hyprland/workspaces",
-        //"wlr/taskbar",
+        "wlr/taskbar",
         //"group/quicklinks",
         //"custom/nowplaying",        
         "custom/empty"
