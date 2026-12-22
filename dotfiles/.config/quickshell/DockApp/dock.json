@@ -37,7 +37,7 @@ leaves every value defined.
         "pinned": [
             "firefox",
             "kitty",
-            "org.gnome.Nautilus",
+            "thunar",
             "org.gnome.Calculator"
         ]
     }

@@ -4,9 +4,10 @@
     "logo": {
         "source": "/usr/share/pixmaps/archlinux-logo.png", // Arch Linux logo
         "type": "auto",                    // 'auto' detects the best protocol for your terminal
-        "width": 12,                       // Adjust width (in characters)
+        "position": "left",                // Keep the logo on the left instead of auto-switching to top
+        "width": 20,                       // Adjust width (in characters)
         "padding": {
-            "top": 1,
+            "top": 3,                      // Vertically center the larger logo beside the info box
             "right": 4,
             "left": 3
         }
