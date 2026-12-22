@@ -24,6 +24,7 @@ The live configuration is symlinked from this repo: `~/.config/*` entries and th
   - `.config/waypaper`, `.config/sidepad`, `.config/vim` — wallpaper, sidepad and editor config
   - `.config/bashrc`, `.config/zshrc`, `.config/fish` — shell configuration
 - `phme.dev/phme-apps` — CLI that installs and auto-updates PDFcraft and Wordcraft AppImages
+- `phme.dev/phme-docker` — CLI to manually turn Docker on/off (kept off by default)
 - `phme.dev/kasumi-greeter/` — backup copies of the kasumi login-screen config files (greeter settings, monitor/keyboard config, greetd config)
 
 ## Screenshot
@@ -63,7 +64,7 @@ Defined in `.config/hypr/conf/windows/default.lua` and `.config/hypr/conf/decora
 
 ### Login screen (kasumi on greetd)
 
-The login manager is the Quickshell greeter from [Sam1624/kasumi](https://github.com/Sam1624/kasumi) run by `greetd` on tty1 (`ly@tty2` is disabled; the `ly` package is kept for rollback). It replaces only the login screen — the desktop UI and keybindings are unchanged.
+The login manager is the Quickshell greeter from [Sam1624/kasumi](https://github.com/Sam1624/kasumi) run by `greetd` on tty1. It replaces only the login screen — the desktop UI and keybindings are unchanged.
 
 Backed-up config files in `phme.dev/kasumi-greeter/`:
 
@@ -81,10 +82,11 @@ sudo install -Dm644 phme.dev/kasumi-greeter/local.lua /etc/kasumi-greeter/local.
 install -Dm644 phme.dev/kasumi-greeter/config.json /var/lib/kasumi-greeter/config.json
 ```
 
-Rollback to `ly` and check logs:
+Rollback to a TUI login manager (`ly` was removed; reinstall it first) and check logs:
 
 ```bash
 ~/.mydotfiles/kasumi/scripts/greeter.sh disable
+sudo pacman -S ly
 sudo systemctl enable ly@tty2.service
 sudo reboot
 
@@ -115,6 +117,22 @@ What it does:
 - Stores versioned files in `~/Applications/`, keeps a stable `~/Applications/<app>.AppImage` symlink, removes older versions
 - Extracts the app icon to `~/Applications/<app>.png` and writes `~/.local/share/applications/<app>.desktop`
 
+## `phme.dev/phme-docker`
+
+Manual Docker on/off helper, linked as `~/.local/bin/phme-docker`. Docker is
+kept **off by default** (stopped + disabled); nothing starts at boot until you
+turn it on.
+
+```bash
+phme-docker on      # enable + start Docker (starts now and on boot)
+phme-docker off     # stop + disable Docker
+phme-docker status  # show service/socket state, dockerd PID and socket file
+phme-docker help
+```
+
+Uses `sudo` in a terminal; when run without a terminal, it falls back to
+`pkexec` (polkit password dialog).
+
 ## Quick Start / Restore
 
 ```bash
@@ -122,7 +140,8 @@ git clone https://github.com/parvezhossainme/phme.dev-dotfiles.git ~/.mydotfiles
 REPO="$HOME/.mydotfiles/phme.dev-dotfiles"
 
 mkdir -p ~/.local/bin ~/.config
-ln -sfn "$REPO/phme.dev/phme-apps" ~/.local/bin/phme-apps
+ln -sfn "$REPO/phme.dev/phme-apps"   ~/.local/bin/phme-apps
+ln -sfn "$REPO/phme.dev/phme-docker" ~/.local/bin/phme-docker
 
 for f in .bashrc .zshrc .gtkrc-2.0 .Xresources; do
     ln -sfn "$REPO/dotfiles/$f" "$HOME/$f"
@@ -133,10 +152,11 @@ for d in "$REPO/dotfiles/.config"/*; do
 done
 ```
 
-Then install the managed apps:
+Then install the managed apps and make sure Docker starts off:
 
 ```bash
 phme-apps install all
+phme-docker off
 ```
 
 ## Update Workflow
