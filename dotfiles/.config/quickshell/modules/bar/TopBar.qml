@@ -67,9 +67,12 @@ PanelWindow {
             StatusIndicators {}
             NotificationBell {}
             Volume {}
-            PowerProfilePill {}
+            PowerProfilePill {
+                barWindow: bar
+            }
             MousePill {}
             Battery {}
+            PowerButton {}
         }
     }
 

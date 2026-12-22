@@ -8,13 +8,15 @@ import qs.theme
 import qs.services
 import qs.components
 
-// Power profile pill for the Kasumi bar: profile icon + name + CPU fan RPM.
-// Click opens a dropdown to switch power-saver / balanced / performance and
-// shows the CPU and GPU fan speeds.
+// Power profile pill for the Kasumi bar: compact icon only. Click opens a
+// dropdown below the bar to switch power-saver / balanced / performance and
+// shows live CPU and GPU fan speeds.
 BarPill {
     id: root
 
     property bool menuOpen: false
+    property var barWindow: null
+    property real popupAnchorX: 0
 
     readonly property int current: PowerProfiles.profile
     readonly property bool hasPerformance: PowerProfiles.hasPerformanceProfile
@@ -45,18 +47,29 @@ BarPill {
         }
     }
 
-    function fanLine(key, rpm) {
-        return I18n.tr(key) + "  " + (rpm >= 0 ? I18n.tr("bar.rpm", { n: rpm }) : "--");
-    }
-
     function setProfile(value) {
         PowerProfiles.profile = value;
         root.menuOpen = false;
     }
 
+    function updateAnchor() {
+        if (root.barWindow)
+            root.popupAnchorX = Math.round(root.mapToItem(null, root.width / 2, 0).x);
+    }
+
+    onMenuOpenChanged: {
+        if (menuOpen)
+            updateAnchor();
+    }
+    onXChanged: if (menuOpen)
+        updateAnchor();
+    onWidthChanged: if (menuOpen)
+        updateAnchor();
+
     interactive: true
-    spacing: 6
-    tooltip: root.labelFor(root.current) + "\n" + root.fanLine("bar.fanCpu", SystemStats.cpuFan) + "\n" + root.fanLine("bar.fanGpu", SystemStats.gpuFan) + "\n" + I18n.tr("bar.profileHint")
+    spacing: 0
+    hPadding: 10
+    tooltip: root.labelFor(root.current) + "\n" + I18n.tr("bar.profileHint")
     onClicked: root.menuOpen = !root.menuOpen
 
     StyledText {
@@ -64,21 +77,6 @@ BarPill {
         text: root.iconFor(root.current)
         color: Theme.accent
         font.pixelSize: Theme.fontSizeNormal + 3
-        font.bold: true
-    }
-
-    StyledText {
-        anchors.verticalCenter: parent.verticalCenter
-        text: root.labelFor(root.current)
-        color: Theme.text
-        font.bold: true
-    }
-
-    StyledText {
-        anchors.verticalCenter: parent.verticalCenter
-        visible: SystemStats.cpuFan >= 0
-        text: SystemStats.cpuFan >= 0 ? I18n.tr("bar.rpm", { n: SystemStats.cpuFan }) : ""
-        color: Theme.subtext
         font.bold: true
     }
 
@@ -95,11 +93,9 @@ BarPill {
     PopupWindow {
         id: popup
 
-        anchor.item: root
-        anchor.edges: Edges.Bottom
-        anchor.gravity: Edges.Bottom
-        anchor.margins.top: 6
-        anchor.rect.x: root.width / 2 - popup.width / 2
+        anchor.window: root.barWindow
+        anchor.rect.x: Math.round(root.popupAnchorX - popup.implicitWidth / 2)
+        anchor.rect.y: Theme.barHeight + 6
         anchor.adjustment: PopupAdjustment.Slide
 
         visible: root.menuOpen
