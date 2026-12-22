@@ -208,7 +208,7 @@ window#waybar.empty #window {
 
 #custom-ml4w-welcome {
     margin-right: 12px;
-    font-size: 24px;
+    font-size: 22px;
 }
 
 /* -----------------------------------------------------
@@ -249,7 +249,7 @@ window#waybar.empty #window {
  * ----------------------------------------------------- */
 
 #custom-exit {
-    margin: 0px 0px 0px 0px;
+    margin: 0px 12px 0px 0px;
     padding: 0px 0px 0px 12px;
     border-left: 1px solid rgba(255, 255, 255, 0.35);
     font-size:20px;
