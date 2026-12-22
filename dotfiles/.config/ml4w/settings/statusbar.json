@@ -1,7 +1,7 @@
 {
     "bar": {
-        "enabled": false,
-        "alwaysExpanded": true,
+        "enabled": true,
+        "alwaysExpanded": false,
         "style": "kasumi"
     }
 }
