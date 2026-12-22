@@ -66,20 +66,8 @@ done
 sleep 0.5
 info "Quickshell ready"
 
-# ml4w-wallpaper exits before reload_waybar if the cached image is gone, and
-# it is the only thing that starts waybar at login (#1904) -- fall back to the
-# default wallpaper, or start waybar directly if that is missing too.
-if [ ! -f "$(cat $CACHE_FILE)" ]; then
-    warn "Cached wallpaper $(cat $CACHE_FILE) not found, using default"
-    echo "$DEFAULT_WALLPAPER" > "$CACHE_FILE"
-fi
-if [ ! -f "$(cat $CACHE_FILE)" ]; then
-    warn "No wallpaper found, starting waybar directly"
-    ~/.config/waybar/launch.sh &
-fi
-
 # Apply wallpaper theming on every start — qs is guaranteed ready for IPC calls.
-# Theming (matugen colors, quickshell reload) must always run.
+# Theming (matugen colors, quickshell reload, nwg-dock launch) must always run.
 # Only the awww image set is skipped when already cached, to avoid a flicker.
 if [[ -z $(find "$AWWW_CACHE_FOLDER" -mindepth 1 -maxdepth 1 -type f -print -quit 2>/dev/null) ]]; then
     info "Set wallpaper to cache file $(cat $CACHE_FILE)"
@@ -96,29 +84,8 @@ info "ML4W Dotfiles Settings started"
 
 # Start Quickshell Overview
 info "Starting Quickshell Overview"
-qs -p $HOME/.local/share/quickshell-overview &
+qs -p $HOME/.config/quickshell/overview &
 info "Quickshell Overview started"
-
-# Start Hypr App Switcher
-info "Starting Hypr App Switcher"
-qs -p $HOME/.local/share/hypr-app-switcher &
-info "Hypr App Switcher started"
-
-# Start ML4W Dock
-info "Starting ML4W Dock"
-ml4w-dock start &
-info "ML4W Dock started"
-
-# Start ML4W Power Menu
-info "Starting ML4W Power Menu"
-ml4w-powermenu start &
-info "ML4W Power Menu started"
-
-# Start ML4W Walker (starts elephant first, then walker -- see
-# ml4w-walker's own start command)
-info "Starting ML4W Walker"
-ml4w-walker start &
-info "ML4W Walker started"
 
 # Start ML4W Welcome App
 info "Starting ML4W Welcome App"

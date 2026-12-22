@@ -35,3 +35,28 @@ done
 if [ -f ~/.zshrc_custom ]; then
     source ~/.zshrc_custom
 fi
+export PATH="$HOME/.npm-global/bin:$PATH"
+
+# bun completions
+[ -s "/home/parvezdev/.bun/_bun" ] && source "/home/parvezdev/.bun/_bun"
+
+# bun
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
+# Java JDK 17
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+export PATH="$JAVA_HOME/bin:$PATH"
+
+# Android SDK
+export ANDROID_HOME="$HOME/Android/Sdk"
+export ANDROID_SDK_ROOT="$ANDROID_HOME"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+
+export PATH="$HOME/.tokenharbor/bin:$PATH" # tokenharbor cli
+
+# >>> tokenharbor connect >>>
+[ -f "/home/parvezdev/.tokenharbor/env.sh" ] && . "/home/parvezdev/.tokenharbor/env.sh"
+# <<< tokenharbor connect <<<
+alias codex="command codex --no-daemon"

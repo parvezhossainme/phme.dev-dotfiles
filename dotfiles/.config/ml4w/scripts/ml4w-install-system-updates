@@ -71,20 +71,14 @@ if _checkCommandExists "pacman"; then
     if [[ $yay_installed == "true" ]] && [[ $paru_installed == "false" ]]; then
         yay
     elif [[ $yay_installed == "false" ]] && [[ $paru_installed == "true" ]]; then
-        paru -Syu
+        paru -Syu --noconfirm
     else
-        sudo pacman -Syu
+        yay
     fi
 
 # Fedora
 elif _checkCommandExists "dnf"; then
     sudo dnf upgrade
-# openSUSE
-elif _checkCommandExists "zypper"; then
-    sudo zypper dup
-# Ubuntu
-elif _checkCommandExists "apt"; then
-    sudo apt update && sudo apt upgrade
 else
     echo ":: ERROR - Platform not supported"
     echo "Press [ENTER] to close."
@@ -93,7 +87,7 @@ fi
 echo
 
 # Flatpak
-if _checkCommandExists "flatpak"; then
+if command -v flatpak >/dev/null 2>&1; then
     echo ":: Searching for Flatpak updates..."
     flatpak update
     echo

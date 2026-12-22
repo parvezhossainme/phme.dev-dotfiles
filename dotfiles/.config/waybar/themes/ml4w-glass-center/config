@@ -15,8 +15,8 @@
     "modules-left": [
         "custom/appmenu",
         "clock",
-        //"wlr/taskbar",
-        //"group/quicklinks",
+        "wlr/taskbar",
+        "group/quicklinks",
         //"custom/nowplaying",        
         "custom/empty"
     ],

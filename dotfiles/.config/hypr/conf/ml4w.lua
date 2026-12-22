@@ -31,17 +31,7 @@ hl.window_rule({
     float = true,
     center = true,
     pin = true,
-    size = "700 640"
-})
-
--- ML4W Dock Settings (Quickshell dock dialog)
-hl.window_rule({
-    name = "ml4w-dock-settings",
-    match = {title = "ML4W Dock Settings"},
-    float = true,
-    center = true,
-    pin = true,
-    size = "480 300"
+    size = "700 600"
 })
 
 -- ML4W Settings App
@@ -52,6 +42,16 @@ hl.window_rule({
     center = true,
     pin = true,
     size = "900 600"
+})
+
+-- Waypaper
+hl.window_rule({
+    name = "waypaper",
+    match = {class = ".*waypaper.*"},    
+    float = true,
+    center = true,
+    pin = true,
+    size = "900 700"
 })
 
 -- Newelle
@@ -156,25 +156,6 @@ hl.window_rule({
     size = "1000 700"
 })
 
--- Window Mode (tiling|floating), set from the sidebar via ml4w-window-mode.
--- Stored in ~/.config/ml4w/settings/window-mode (missing = tiling). The rule
--- floats every new window and is switched at runtime with
--- `hyprctl eval "set_window_mode('floating')"`, so no reload is needed.
-window_mode_rule = hl.window_rule({
-    name = "ml4w-window-mode-floating",
-    match = {class = ".*"},
-    float = true
-})
-
-function set_window_mode(mode)
-    window_mode_rule:set_enabled(mode == "floating")
-end
-
-local window_mode_file = io.open(HOME .. "/.config/ml4w/settings/window-mode", "r")
-local window_mode = window_mode_file and window_mode_file:read("*l") or "tiling"
-if window_mode_file then window_mode_file:close() end
-set_window_mode(window_mode)
-
 -- Picture-in-Picture
 hl.window_rule({
     name = "Picture-in-Picture",
@@ -187,45 +168,6 @@ hl.window_rule({
     no_initial_focus = true,
     suppress_event = "activate"
 })
-
--- XWayland Video Bridge
-hl.window_rule({
-    name = "xwaylandvideobridge",
-    match = { class = "^(xwaylandvideobridge)$" },
-    opacity = "0.0 override 0.0 override",
-    no_anim = true,
-    no_initial_focus = true,
-    max_size = "1 1",
-    no_blur = true,
-    float = true
-})
-
--- ML4W Power Menu (slides in on its own)
-hl.layer_rule({ match = { namespace = "ml4w-powermenu" }, no_anim = true })
-
--- Quickshell Blur (on|off), set from the sidebar via ml4w-quickshell-blur.
--- Stored in ~/.config/ml4w/settings/quickshell-blur (missing = on). Blurs
--- what is behind the status bar, sidebar, wallpaper selector, dock (layer
--- namespace "quickshell") and power menu. ignore_alpha keeps the fully
--- transparent parts of the surfaces (e.g. the full-width strip around the
--- status bar) unblurred. The strength follows decoration.blur. Switched at
--- runtime with `hyprctl eval "set_quickshell_blur('on')"`, so no reload is
--- needed.
-quickshell_blur_rule = hl.layer_rule({
-    name = "ml4w-quickshell-blur",
-    match = { namespace = "^(quickshell|ml4w-powermenu)$" },
-    blur = true,
-    ignore_alpha = 0.1
-})
-
-function set_quickshell_blur(state)
-    quickshell_blur_rule:set_enabled(state ~= "off")
-end
-
-local quickshell_blur_file = io.open(HOME .. "/.config/ml4w/settings/quickshell-blur", "r")
-local quickshell_blur = quickshell_blur_file and quickshell_blur_file:read("*l") or "on"
-if quickshell_blur_file then quickshell_blur_file:close() end
-set_quickshell_blur(quickshell_blur)
 
 -- Wayland variables
 hl.env("OZONE_PLATFORM", "wayland")

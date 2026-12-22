@@ -9,22 +9,13 @@
 # -----------------------------------------------------
 # Load Launcher
 # -----------------------------------------------------
-launcher=$($HOME/.config/ml4w/scripts/ml4w-launcher which)
+launcher=$(cat $HOME/.config/ml4w/settings/launcher)
 if [ "$launcher" == "walker" ]; then
-    # The walker history is kept by elephant, not cliphist. Deleting a single
-    # entry is done inside walker (CTRL + D, shown in the keybind hints).
-    case $1 in
-        w)
-            elephant activate "clipboard;;remove_all;;"
-        ;;
-        *)
-            walker -t ml4w -m clipboard -H
-        ;;
-    esac
+    $HOME/.config/walker/launch.sh -m clipboard -N -H
 else
     case $1 in
         d)
-            selected=$(cliphist list | $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-cliphist.rasi)
+            selected=$(cliphist list | rofi -dmenu -replace -config ~/.config/rofi/config-cliphist.rasi)
             [ -z "$selected" ] && exit 0
             echo "$selected" | cliphist delete
         ;;
@@ -32,7 +23,7 @@ else
             cliphist wipe
         ;;
         *)
-            selected=$(cliphist list | $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-cliphist.rasi)
+            selected=$(cliphist list | rofi -dmenu -replace -config ~/.config/rofi/config-cliphist.rasi)
             [ -z "$selected" ] && exit 0
             echo "$selected" | cliphist decode | wl-copy
         ;;

@@ -1,7 +1,7 @@
 hl.config({
     general = {
-        gaps_in  = 10,
-        gaps_out = 16,
+        gaps_in  = 3,
+        gaps_out = 4,
         border_size = 3,
         col = {
             active_border = primary,

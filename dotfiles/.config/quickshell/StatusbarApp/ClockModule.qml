@@ -8,48 +8,16 @@ Item {
 
     // Set by the parent: when true the date is revealed and the time shifts up.
     property bool expanded: false
-    // Qt date/time format for the time, supplied from config.json.
+    // Qt date/time format for the time, supplied from statusbar.json.
     property string timeFormat: "HH:mm"
     // Qt date/time format for the date shown below the time when expanded.
     property string dateFormat: "ddd, dd MMM"
-    // Optional fixed date ("yyyy-MM-dd", e.g. "2026-12-24"), supplied from
-    // config.json. When set and valid, the date line shows this date instead
-    // of today's; the time keeps running live. Empty means the current date.
-    property string fixedDate: ""
-
-    // The parsed fixedDate, or null when it is empty or not a valid date.
-    readonly property var fixedDateValue: {
-        const m = /^\s*(\d{4})-(\d{1,2})-(\d{1,2})\s*$/.exec(clockRoot.fixedDate)
-        if (!m)
-            return null
-        const d = new Date(+m[1], +m[2] - 1, +m[3])
-        if (d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3])
-            return null
-        return d
-    }
-    // Optional shell command for an external calendar app (e.g. "gnome-calendar"),
-    // supplied from config.json. When set, a right click launches it; when empty
-    // the right click does nothing.
-    property string calendarCommand: ""
     // Set by the keyboard navigation in StatusbarWindow.
     property bool focused: false
 
-    // Asks the window to show/hide the calendar panel. A signal rather than a
-    // direct call so the module stays independent of where the panel lives;
-    // StatusbarWindow connects it when it places the module.
-    signal calendarToggleRequested()
-
     // Run the module's action (mouse click or keyboard Return).
     function activate(): void {
-        clockRoot.calendarToggleRequested()
-    }
-
-    // Launch the external calendar app configured in config.json. Run through
-    // bash so the value can carry arguments, like the terminal module does.
-    function openExternalCalendar(): void {
-        if (clockRoot.calendarCommand === "")
-            return
-        Quickshell.execDetached(["bash", "-c", clockRoot.calendarCommand])
+        Quickshell.execDetached(["qs", "ipc", "call", "calendar", "toggle"])
     }
 
     implicitWidth: Math.max(timeText.implicitWidth, dateText.implicitWidth)
@@ -86,22 +54,15 @@ Item {
         precision: SystemClock.Minutes
     }
 
-    // Left click toggles the Calendar app via IPC, right click opens the
-    // external calendar app when one is configured. Covers the time and the
-    // date (which hangs below the item's own bounds).
+    // Click toggles the Calendar app via IPC. Covers the time and the date
+    // (which hangs below the item's own bounds).
     MouseArea {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: dateText.bottom
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
-        onClicked: mouse => {
-            if (mouse.button === Qt.RightButton)
-                clockRoot.openExternalCalendar()
-            else
-                clockRoot.activate()
-        }
+        onClicked: Quickshell.execDetached(["qs", "ipc", "call", "calendar", "toggle"])
     }
 
     Text {
@@ -125,7 +86,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: timeText.bottom
         anchors.topMargin: 1
-        text: Qt.formatDateTime(clockRoot.fixedDateValue ?? clock.date, clockRoot.dateFormat)
+        text: Qt.formatDateTime(clock.date, clockRoot.dateFormat)
         color: Theme.primary
         font.family: Theme.fontFamily
         font.pixelSize: 11

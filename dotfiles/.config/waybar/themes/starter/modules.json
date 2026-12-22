@@ -113,7 +113,7 @@
     // Settings
     "custom/settings": {
         "format": "",
-        "on-click": "flatpak run com.ml4w.settings",
+        "on-click": "ml4w-dotfiles-settings",
         "tooltip": false
     },
 
@@ -140,8 +140,8 @@
 
     // ML4W Welcome App
     "custom/ml4w-welcome": {
-        "on-click": "flatpak run com.ml4w.sidebar",
-        "on-click-right": "flatpak run com.ml4w.welcome",
+        "on-click": "qs ipc call sidebar toggle",
+        "on-click-right": "qs ipc call welcome toggle",
         "format": " ",
         "tooltip-format": "Open Sidebar"
     },
@@ -156,7 +156,7 @@
     // Rofi Application Launcher
     "custom/appmenu": {
         "format": "Apps",
-        "on-click": "~/.config/ml4w/scripts/ml4w-launcher",
+        "on-click": "rofi -show drun -replace",
         "on-click-right": "~/.config/hypr/scripts/keybindings.sh",
         "tooltip": false
     },
@@ -164,7 +164,7 @@
     // Power Menu
     "custom/exit": {
         "format": "",
-        "on-click": "ml4w-powermenu toggle",
+        "on-click": "qs ipc call power toggle",
         "tooltip": false
     },
 
@@ -188,7 +188,7 @@
     // Clock
     "clock": {
         "format": "{:%H:%M %a}",
-        "on-click": "flatpak run com.ml4w.calendar",
+        "on-click": "qs ipc call calendar toggle",
         "tooltip": false
     },
 

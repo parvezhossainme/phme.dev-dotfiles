@@ -114,3 +114,11 @@ docs/.vitepress/cache
 
 # devicon
 docs/.vitepress/devicon
+# Local machine noise / temp backups
+dotfiles/.config/fish/fish_variables
+*.bak
+*.old
+*.orig
+*.tmp
+* (copy *).*
+

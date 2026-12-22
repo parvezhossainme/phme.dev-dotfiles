@@ -17,7 +17,7 @@ alias shutdown='~/.config/ml4w/scripts/ml4w-power -p'
 alias v='$EDITOR'
 alias vim='$EDITOR'
 alias wifi='nmtui'
-alias arch-cleanup='~/.config/ml4w/scripts/arch/cleanup.sh'
+alias arch-cleanup='~/.config/ml4w/scripts/ml4w-arch-cleanup'
 alias apps='~/.config/ml4w/bin/ml4w-apps'
 alias screenshot='~/.config/ml4w/bin/ml4w-screenshot'
 alias updates='~/.config/ml4w/scripts/ml4w-install-system-updates'
@@ -29,7 +29,6 @@ alias system='~/.config/ml4w/settings/systemmonitor'
 alias quick='~/.config/ml4w/bin/ml4w-quicklinks'
 alias wallpaper='~/.config/ml4w/bin/ml4w-wallpaper'
 alias settings='ml4w-dotfiles-settings com.ml4w.dotfiles'
-alias start-ml4wos='start-hyprland'
 
 # -----------------------------------------------------
 # ML4W Apps
