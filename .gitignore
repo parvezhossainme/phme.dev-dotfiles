@@ -114,3 +114,28 @@ docs/.vitepress/cache
 
 # devicon
 docs/.vitepress/devicon
+# Local machine noise / temp backups
+dotfiles/.config/fish/fish_variables
+*.bak
+*.old
+*.orig
+*.tmp
+* (copy *).*
+
+# AI / agentic assistant files
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.cursor/
+.cursorrules
+.windsurf/
+.aider*
+.continue/
+.gemini/
+.codex/
+.opencode/
+.roo/
+.copilot/
+.github/copilot-instructions.md
+*.agent.md

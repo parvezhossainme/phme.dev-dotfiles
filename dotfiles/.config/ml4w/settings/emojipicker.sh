@@ -1,1 +1,1 @@
-flatpak run com.tomjwatson.Emote
+rofi -modi emoji -show emoji

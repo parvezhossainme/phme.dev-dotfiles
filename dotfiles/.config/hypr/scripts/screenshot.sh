@@ -44,9 +44,6 @@ source "$HOME/.config/ml4w/scripts/ml4w-notification-handler"
 APP_NAME="Screen Capture"
 NOTIFICATION_ICON="camera-photo-symbolic"
 
-# Delay to let the launcher close before the capture (seconds)
-MENU_CLOSE_DELAY="0.6"
-
 # Screenshot Editor
 export GRIMBLAST_EDITOR="$(cat ~/.config/ml4w/settings/screenshot-editor)"
 
@@ -90,7 +87,8 @@ take_instant_area() {
     [[ -f "$HOME/$NAME" && -d "$screenshot_folder" && -w "$screenshot_folder" ]] && mv "$HOME/$NAME" "$screenshot_folder/"
 }
 
-take_instant_area_copy() {
+# Quick instant mode: area selection and copy to clipboard
+take_instant_copy_area() {
     local pid_picker region
 
     # freeze screen for region selection
@@ -99,7 +97,7 @@ take_instant_area_copy() {
     trap 'kill "$pid_picker" 2>/dev/null' EXIT
     sleep 0.1
 
-    # user selects region; kill picker on cancel
+    # user selects region; abort cleanly on cancel
     region=$(slurp -b "#00000080" -c "#888888ff" -w 1) || exit 0
     [[ -z "$region" ]] && exit 0
 
@@ -107,12 +105,12 @@ take_instant_area_copy() {
     kill "$pid_picker" 2>/dev/null
     trap - EXIT
 
-    # capture and notify
-    grim -g "$region" -t "$image_format" - | wl-copy --type image/png && notify_user \
+    # capture and copy to clipboard
+    grim -g "$region" - | wl-copy && notify_user \
         --a "${APP_NAME}" \
         --i "${NOTIFICATION_ICON}" \
-        --s "Screenshot copied to clipboard" \
-        --m "" \
+        --s "Screenshot copied" \
+        --m "Selected area copied to clipboard" \
         --t 1000
 }
 
@@ -123,8 +121,8 @@ if [[ "$1" == "--instant" ]]; then
 elif [[ "$1" == "--instant-area" ]]; then
     take_instant_area
     exit 0
-elif [[ "$1" == "--instant-area-copy" ]]; then
-    take_instant_area_copy
+elif [[ "$1" == "--instant-copy-area" ]]; then
+    take_instant_copy_area
     exit 0
 fi
 
@@ -135,12 +133,6 @@ option_2="Delayed"
 option_capture_1="Capture Everything"
 option_capture_2="Capture Active Display"
 option_capture_3="Capture Selection"
-
-option_quick_1="Capture Everything (Copy & Save)"
-option_quick_2="Capture Active Display (Copy & Save)"
-option_quick_3="Capture Selection (Copy & Save)"
-
-option_divider="────────────────────"
 
 option_time_1="5s"
 option_time_2="10s"
@@ -157,12 +149,12 @@ save='Save'
 copy_save='Copy & Save'
 edit='Edit'
 
-# Launcher CMD
+# Rofi CMD
 rofi_cmd() {
-    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 2 -p "Take screenshot" --rofi-args "-no-show-icons -width 30" --walker-args "--height 285"
+    rofi -dmenu -replace -config ~/.config/rofi/config-screenshot.rasi -i -no-show-icons -l 2 -width 30 -p "Take screenshot"
 }
 
-# Pass variables to the launcher
+# Pass variables to rofi dmenu
 run_rofi() {
     echo -e "$option_1\n$option_2" | rofi_cmd
 }
@@ -171,7 +163,7 @@ run_rofi() {
 # Choose Timer
 # CMD
 timer_cmd() {
-    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 5 -p "Choose timer" --rofi-args "-no-show-icons -width 30" --walker-args "--height 285"
+    rofi -dmenu -replace -config ~/.config/rofi/config-screenshot.rasi -i -no-show-icons -l 5 -width 30 -p "Choose timer"
 }
 
 # Ask for confirmation
@@ -207,32 +199,18 @@ timer_run() {
 # Chose Screenshot Type
 # CMD
 type_screenshot_cmd() {
-    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 7 -p "Type of screenshot" --rofi-args "-no-show-icons -width 30" --walker-args "--height 440"
+    rofi -dmenu -replace -config ~/.config/rofi/config-screenshot.rasi -i -no-show-icons -l 3 -width 30 -p "Type of screenshot"
 }
 
 # Ask for confirmation
 type_screenshot_exit() {
-    # Rofi can make the divider non-selectable; walker shows it as a plain entry
-    local divider="$option_divider"
-    if [[ "$($HOME/.config/ml4w/scripts/ml4w-launcher which)" == "rofi" ]]; then
-        divider="$option_divider\0nonselectable\x1ftrue"
-    fi
-    printf "%b\n" "$option_quick_1" "$option_quick_2" "$option_quick_3" "$divider" "$option_capture_1" "$option_capture_2" "$option_capture_3" | type_screenshot_cmd
+    echo -e "$option_capture_1\n$option_capture_2\n$option_capture_3" | type_screenshot_cmd
 }
 
 # Confirm and execute
 type_screenshot_run() {
     selected_type_screenshot="$(type_screenshot_exit)"
-    if [[ "$selected_type_screenshot" == "$option_quick_1" ]]; then
-        option_type_screenshot=screen
-        quick_copy_save
-    elif [[ "$selected_type_screenshot" == "$option_quick_2" ]]; then
-        option_type_screenshot=output
-        quick_copy_save
-    elif [[ "$selected_type_screenshot" == "$option_quick_3" ]]; then
-        option_type_screenshot=area
-        quick_copy_save
-    elif [[ "$selected_type_screenshot" == "$option_capture_1" ]]; then
+    if [[ "$selected_type_screenshot" == "$option_capture_1" ]]; then
         option_type_screenshot=screen
         ${1}
     elif [[ "$selected_type_screenshot" == "$option_capture_2" ]]; then
@@ -251,7 +229,7 @@ type_screenshot_run() {
 # Choose to save or copy photo
 # CMD
 copy_save_editor_cmd() {
-    $HOME/.config/ml4w/scripts/ml4w-launcher dmenu -c ~/.config/rofi/config-screenshot.rasi -l 4 -p "How to save" --rofi-args "-no-show-icons -width 30" --walker-args "--height 285"
+    rofi -dmenu -replace -config ~/.config/rofi/config-screenshot.rasi -i -no-show-icons -l 4 -width 30 -p "How to save"
 }
 
 # Ask for confirmation
@@ -309,7 +287,7 @@ timer() {
 
 # take shots
 takescreenshot() {
-    sleep "$MENU_CLOSE_DELAY"
+    sleep 1
     grimblast --notify "$option_chosen" --filetype "$image_format" "$option_type_screenshot" $NAME
     if [ -f $HOME/$NAME ]; then
         if [ -d $screenshot_folder ]; then
@@ -319,6 +297,7 @@ takescreenshot() {
 }
 
 takescreenshot_timer() {
+    sleep 1
     timer
     sleep 1
     grimblast --notify "$option_chosen" --filetype "$image_format" "$option_type_screenshot" $NAME
@@ -329,26 +308,19 @@ takescreenshot_timer() {
     fi
 }
 
-# Immediate screenshot, copied to clipboard and saved
-quick_copy_save() {
-    option_chosen=copysave
-    image_format=png
-    takescreenshot
-    exit
-}
-
 # Execute Command
 run_cmd() {
     if [[ "$1" == '--opt1' ]]; then
+        type_screenshot_run
         copy_save_editor_run "takescreenshot"
     elif [[ "$1" == '--opt2' ]]; then
         timer_run
+        type_screenshot_run
         copy_save_editor_run "takescreenshot_timer"
     fi
 }
 
 # Actions
-type_screenshot_run
 chosen="$(run_rofi)"
 case ${chosen} in
     $option_1)

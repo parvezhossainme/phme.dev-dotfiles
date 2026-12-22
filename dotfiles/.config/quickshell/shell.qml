@@ -3,9 +3,12 @@
 import Quickshell
 import Quickshell.Io
 import "WelcomeApp"
+import "PowerApp"
 import "SidebarApp"
+import "CalendarApp"
 import "WallpaperApp"
 import "StatusbarApp"
+import "DockApp"
 import "CustomTheme"
 
 ShellRoot {
@@ -17,21 +20,13 @@ ShellRoot {
             Theme.reloadTheme()
         }
     }
-    
-    Variants {
-        model: Quickshell.screens
-
-        Scope { 
-        id: perScreen
-        required property var modelData
-
-        StatusbarWindow { screen: perScreen.modelData }
-
-        }
-    }
 
     WelcomeWindow {}
+    PowerWindow {}
     SidebarWindow {}
+    CalendarWindow {}
     WallpaperWindow {}
-    WallpaperCarousel {}
+    StatusbarWindow {}
+    // Creates the dock window only while the dock is enabled in dock.json.
+    DockLoader {}
 }

@@ -15,8 +15,8 @@
     "modules-left": [
         "custom/appmenu",
         "hyprland/workspaces",
-        //"wlr/taskbar",
-        //"group/quicklinks",
+        "wlr/taskbar",
+        "group/quicklinks",
         //"custom/nowplaying",        
         "custom/empty"
     ],
@@ -29,7 +29,7 @@
     "modules-right": [
         "custom/updates",
         "pulseaudio",
-        //"backlight",
+        "backlight",
         "bluetooth",
         "network",
         "battery",
