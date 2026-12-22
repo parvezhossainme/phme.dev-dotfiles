@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Toggle the built-in ASUS touchpad on/off via a runtime state file read by
+# ~/.config/hypr/input.lua (hl.device), then reload Hyprland configuration.
+set -u
+
+STATE="${XDG_CACHE_HOME:-$HOME/.cache}/ml4w-touchpad-disabled"
+
+notify() {
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a "Touchpad" "Touchpad" "$1" >/dev/null 2>&1
+    else
+        printf '%s\n' "$1" >&2
+    fi
+}
+
+was_disabled=false
+if [ -f "$STATE" ]; then
+    was_disabled=true
+    rm -f "$STATE"
+else
+    printf '1\n' > "$STATE"
+fi
+
+if ! hyprctl reload >/dev/null 2>&1; then
+    # Revert the toggle so the user is never left unable to re-enable the touchpad.
+    if [ "$was_disabled" = true ]; then
+        printf '1\n' > "$STATE"
+    else
+        rm -f "$STATE"
+    fi
+    hyprctl reload >/dev/null 2>&1 || true
+    notify "Failed to reload Hyprland; touchpad state unchanged"
+    exit 1
+fi
+
+sleep 0.3
+if [ "$was_disabled" = true ]; then
+    notify "Touchpad enabled"
+else
+    notify "Touchpad disabled"
+fi

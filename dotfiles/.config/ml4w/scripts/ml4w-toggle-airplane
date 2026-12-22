@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Toggle airplane mode for both Wi-Fi and Bluetooth using unprivileged
+# NetworkManager/BlueZ controls (falls back to rfkill if available).
+set -u
+
+notify() {
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a "Airplane mode" "Airplane mode" "$1" >/dev/null 2>&1
+    else
+        printf '%s\n' "$1" >&2
+    fi
+}
+
+rfkill_soft_state() {
+    local kind="$1"
+    rfkill list "$kind" 2>/dev/null | awk -F': ' '/Soft blocked/{gsub(/ /,"",$2); print $2; exit}'
+}
+
+# Wi-Fi is off if NetworkManager reports disabled or rfkill soft-blocks it.
+wifi_state=$(nmcli radio wifi 2>/dev/null)
+wifi_blocked=$(rfkill_soft_state wlan)
+if [ "$wifi_state" = "enabled" ] && [ "$wifi_blocked" != "yes" ]; then
+    wifi_on=true
+else
+    wifi_on=false
+fi
+
+# Bluetooth is off if BlueZ reports not powered or rfkill soft-blocks it.
+bt_powered=$(bluetoothctl show 2>/dev/null | awk -F': ' '/Powered/{gsub(/ /,"",$2); print $2; exit}')
+bt_blocked=$(rfkill_soft_state bluetooth)
+if [ "$bt_powered" = "yes" ] && [ "$bt_blocked" != "yes" ]; then
+    bt_on=true
+else
+    bt_on=false
+fi
+
+# If both radios are already off, turn them on; otherwise turn both off.
+if [ "$wifi_on" = false ] && [ "$bt_on" = false ]; then
+    target="on"
+else
+    target="off"
+fi
+
+if [ "$target" = "off" ]; then
+    nmcli radio wifi off >/dev/null 2>&1 || rfkill block wifi >/dev/null 2>&1 || true
+    bluetoothctl power off >/dev/null 2>&1 || rfkill block bluetooth >/dev/null 2>&1 || true
+    notify "ON (Wi-Fi and Bluetooth off)"
+else
+    # Clear any soft-blocks first, then bring both radios back up.
+    rfkill unblock wifi bluetooth >/dev/null 2>&1 || true
+    nmcli radio wifi on >/dev/null 2>&1 || true
+    bluetoothctl power on >/dev/null 2>&1 || true
+    notify "OFF (Wi-Fi and Bluetooth on)"
+fi
