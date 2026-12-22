@@ -1,67 +1,213 @@
-# ML4W OS - Dotfiles for Hyprland
+# PHME Dotfiles
 
-An advanced configuration of Hyprland for Arch Linux based distributions (CachyOS), Fedora, Ubuntu and openSuse Tumbleweed. 
+Personal Arch Linux + Hyprland desktop configuration, kept as a reproducible backup of my live setup.
 
-Full featured desktop environment based on the dynamic tiling window manager Hyprland with adaptive material color themes based on the selected wallpaper for all components. Including a comprehensive selection of apps with the ability to customize the configuration to your personal needs.
+Built on the ML4W dotfiles base (2.9.9.5 stable layout), customized for this machine.
 
-<img width="2560" height="1440" alt="image" src="https://ml4w.com/os/screen-2171.jpg" />
+## Repository
 
-## Installation and Documentation
+- GitHub: https://github.com/parvezhossainme/phme.dev-dotfiles
+- Branch: `main`
+- Clone target: `~/.mydotfiles/phme.dev-dotfiles`
 
-You can find all installation options in the documentation of the ML4W OS for Hyprland here:<br><b>https://ml4w.com/os/</b>
+The live configuration is symlinked from this repo: `~/.config/*` entries and the home dotfiles (`.bashrc`, `.zshrc`, `.gtkrc-2.0`, `.Xresources`) point into `dotfiles/`.
 
-### Quick Installation
+## Repository Layout
 
-Copy one of the following commands into your terminal:
+- `dotfiles/` — home config tree installed into `$HOME`
+  - `.config/hypr` — Hyprland keybindings, workspaces, monitors, gaps, decorations, rules, scripts
+  - `.config/waybar` — Waybar config, modules and themes
+  - `.config/quickshell` — Sidebar, Calendar, Power, Dock, Statusbar, Wallpaper, Welcome, Overview widgets
+  - `.config/rofi`, `.config/swaync`, `.config/wlogout`, `.config/walker` — launcher, notifications, logout and app selection
+  - `.config/kitty`, `.config/btop`, `.config/fastfetch`, `.config/ohmyposh` — terminal and CLI tools
+  - `.config/gtk-3.0`, `.config/gtk-4.0`, `.config/matugen`, `.config/qt6ct`, `.config/xsettingsd` — GTK/Qt theming
+  - `.config/waypaper`, `.config/sidepad`, `.config/vim` — wallpaper, sidepad and editor config
+  - `.config/bashrc`, `.config/zshrc`, `.config/fish` — shell configuration
+- `phme.dev/phme-apps` — CLI that installs and auto-updates PDFcraft and Wordcraft AppImages
 
-```sh
-bash <(curl -s https://ml4w.com/os/stable) # Stable Release
+## Screenshot
+
+![Desktop Overview](dotfiles/.config/quickshell/overview/assets/image.png)
+
+## Personal Changes
+
+### Workspaces and monitors
+
+Defined in `.config/hypr/workspaces.lua` and `.config/hypr/hyprland-gui.lua`:
+
+| Workspace | Monitor | Rule |
+| --- | --- | --- |
+| 1 | `HDMI-A-1` | default workspace on external display |
+| 2 | `eDP-1` | default workspace on laptop display |
+| 3 | `eDP-1` | pinned to laptop display |
+| 4 | `HDMI-A-1` | pinned to external display |
+
+Monitors: laptop `eDP-1` (2560x1600@165Hz, scale 1.67) and external `HDMI-A-1` (1920x1080).
+
+### Window gaps and decorations
+
+Defined in `.config/hypr/conf/windows/default.lua` and `.config/hypr/conf/decorations/default.lua`:
+
+- `gaps_in = 3`, `gaps_out = 4`, `border_size = 2`
+- Layout: `dwindle`
+- Rounding `10`, inactive opacity `0.9`, blur and shadows enabled
+- Alternative styles in `.config/hypr/conf/windows/` (border variants, glass, transparent, no-border, no-border-more-gaps, gamemode with `gaps_in/out = 0`)
+
+### Applications and desktop fixes
+
+- **Screenshot editor**: `swappy -f` in the `screenshot-editor` setting, used by the **Edit** action in the screenshot menu.
+- **Emoji picker**: `rofi -modi emoji -show emoji` in `emojipicker.sh` using `rofi-emoji`. The `SUPER + CTRL + E` binding is commented out in `.config/hypr/conf/keybindings/default.lua`; uncomment it to enable.
+- **No Flatpak dependency**: Flatpak is removed. Waybar launchers use the local settings app and Quickshell IPC (`qs ipc call sidebar/welcome/calendar/power toggle`); update scripts only run `flatpak update` if `flatpak` exists.
+- **Icons**: Rofi and xsettingsd are pinned to the `kora` icon theme; `gdk-pixbuf2` (official, with glycin SVG support) is required so SVG app icons render.
+
+## `phme.dev/phme-apps`
+
+Auto-updatable AppImage manager for PDFcraft and Wordcraft, linked as `~/.local/bin/phme-apps`.
+
+```bash
+phme-apps install [pdfcraft|wordcraft|all]   # install latest release
+phme-apps update  [pdfcraft|wordcraft|all]   # update only when a newer release exists
+phme-apps check   [pdfcraft|wordcraft|all]   # compare installed vs latest (no changes)
+phme-apps status  [pdfcraft|wordcraft|all]   # show local install details
+phme-apps uninstall <pdfcraft|wordcraft|all> # remove app, icon and desktop entry
+phme-apps help
 ```
 
-```sh
-bash <(curl -s https://ml4w.com/os/rolling) # Rolling Release
+What it does:
+
+- Queries the latest GitHub release of `storytold/pdfcraft` or `storytold/wordcraft`
+- Downloads `{app}-{version}-linux-{arch}.AppImage` and verifies it against the release's `SHA256SUMS.txt`
+- Stores versioned files in `~/Applications/`, keeps a stable `~/Applications/<app>.AppImage` symlink, removes older versions
+- Extracts the app icon to `~/Applications/<app>.png` and writes `~/.local/share/applications/<app>.desktop`
+
+## Quick Start / Restore
+
+```bash
+git clone https://github.com/parvezhossainme/phme.dev-dotfiles.git ~/.mydotfiles/phme.dev-dotfiles
+REPO="$HOME/.mydotfiles/phme.dev-dotfiles"
+
+mkdir -p ~/.local/bin ~/.config
+ln -sfn "$REPO/phme.dev/phme-apps" ~/.local/bin/phme-apps
+
+for f in .bashrc .zshrc .gtkrc-2.0 .Xresources; do
+    ln -sfn "$REPO/dotfiles/$f" "$HOME/$f"
+done
+
+for d in "$REPO/dotfiles/.config"/*; do
+    ln -sfn "$d" "$HOME/.config/$(basename "$d")"
+done
 ```
-Arch, Fedora, Ubuntu and openSuse Tumbleweed are directly supported.
 
-### Start the ML4W OS
+Then install the managed apps:
 
-After the installation, you can start the ML4W OS from the terminal (e.g. after logging in on a TTY) with:
-
-```sh
-start-ml4wos
+```bash
+phme-apps install all
 ```
 
-The alias is available in bash and zsh and runs `start-hyprland`.
+## Update Workflow
 
-### Test and install with the ML4W OS Live ISO
+When you change configs:
 
-Test the ML4W OS without risk on your computer or in a Virtual Machine with the ML4W Live ISO.
+```bash
+cd ~/.mydotfiles/phme.dev-dotfiles
+git add -A
+git commit -m "Update dotfiles"
+git push origin main
+```
 
-<a href="https://ml4w.com/iso/ml4w-os/ml4w-os-2.17.1-x86_64.iso">Download the ML4W ISO</a>
+## Notes
 
-You can install the ML4W OS on your hard drive with the command `sudo install-ml4w-os` (BETA).
+- `.gitignore` excludes temp/backup files (`*.bak`, `*.old`, `*.tmp`, `* (copy *).*`, `fish_variables`) and AI/agentic assistant files (`.claude/`, `CLAUDE.md`, `AGENTS.md`, `.cursor/`, `.aider*`, etc.).
+- Always review before committing:
 
-## Special Thanks
+```bash
+git status
+git diff --staged
+```
 
-I want to say thank you to all contributors of the ML4W OS and all other Developers who are creating awesome configurations for our favorite Tiling Window Manager Hyprland. Your support, the testing of every version and all your valuable Pull Requests with improvements and bug fixes have repeatedly improved the overall project and increased its relevance and quality.
+## Keybindings
 
-Special Thanks do to...
+Source: `dotfiles/.config/hypr/conf/keybindings/default.lua` (`mainMod = SUPER`). Commented-out binds are not listed.
 
-https://github.com/Affanmm for the great and professional ML4W Logo Design and much more.
-https://github.com/harilvfs for supporting me in creating the new Wiki https://ml4w.com/os/
-https://github.com/dwilliam62 for all your support and testings since the start of the Project
-and so many more...
+### Applications and tools
 
-<img width="2560" height="1440" alt="image" src="https://ml4w.com/os/screen-217-2.jpg" />
+| Shortcut | Action |
+| --- | --- |
+| `SUPER + Enter` | Open terminal |
+| `SUPER + B` | Open browser |
+| `SUPER + E` | Open file manager |
+| `SUPER + A` | Open application launcher (Rofi) |
+| `SUPER + V` | Open clipboard manager (cliphist) |
+| `SUPER + CTRL + C` | Calculator / Calendar widget *(bound twice in default.lua: line 9 calculator, line 100 calendar — remove one if they conflict)* |
+| `SUPER + CTRL + K` | Show keybindings |
+| `SUPER + CTRL + S` | Toggle sidebar widget (Quickshell) |
+| `SUPER + Tab` | Open Select Window overview |
+| `SUPER + CTRL + T` | Open Waybar theme switcher |
+| `CTRL + ALT + T` | Open Select Theme window menu |
 
-## Inspirations
+### Workspaces
 
-The following projects have inspired me:
+| Shortcut | Action |
+| --- | --- |
+| `SUPER + 1..0` | Focus workspace 1..10 |
+| `SUPER + SHIFT + 1..0` | Move active window to workspace 1..10 |
+| `SUPER + mouse scroll down` | Switch to next workspace |
+| `SUPER + mouse scroll up` | Switch to previous workspace |
+| `SUPER + ALT + F` | Toggle special workspace `magic` |
+| `SUPER + ALT + S` | Toggle window in/out of special workspace `magic` |
 
-- https://github.com/JaKooLit/Hyprland-Dots
-- https://github.com/prasanthrangan/hyprdots
-- https://github.com/sudo-harun/dotfiles
-- https://github.com/dianaw353/hyprland-configuration-rootfs
-- https://www.youtube.com/@saneAspect
+### Window management
 
-and many more...
+| Shortcut | Action |
+| --- | --- |
+| `SUPER + Q` | Kill active window |
+| `SUPER + SHIFT + Q` | Quit active window and all open instances |
+| `SUPER + F` | Toggle fullscreen |
+| `SUPER + M` | Toggle maximize window |
+| `SUPER + T` | Toggle floating |
+| `SUPER + SHIFT + T` | Toggle floating for all windows on workspace |
+| `SUPER + ALT + T` | Toggle floating + pinned |
+| `SUPER + G` | Toggle window group |
+| `SUPER + J` | Toggle split |
+| `SUPER + K` | Swap split |
+| `SUPER + Arrow Keys` | Move focus (left/right/up/down) |
+| `SUPER + SHIFT + Arrow Keys` | Resize active window (keyboard, 100px steps) |
+| `SUPER + ALT + Arrow Keys` | Swap tiled window in direction |
+| `SUPER + mouse drag` | Move window |
+| `SUPER + mouse right-drag` | Resize window |
+
+### Screenshots and OCR
+
+| Shortcut | Action |
+| --- | --- |
+| `SUPER + PRINT` | Screenshot menu (Copy / Save / Copy+Save / Edit with `swappy`) |
+| `SUPER + S` | Instant full-screen screenshot |
+| `SUPER + SHIFT + S` | Instant area screenshot + copy |
+| `SUPER + ALT + A` | Extract text from area (OCR via `tesseract`) |
+
+### System, theme, and wallpaper
+
+| Shortcut | Action |
+| --- | --- |
+| `SUPER + CTRL + P` | Open power menu (Quickshell) |
+| `SUPER + CTRL + L` | Lock screen |
+| `SUPER + CTRL + R` | Reload Hyprland configuration (`hyprctl reload`) |
+| `SUPER + SHIFT + R` | Reload Hyprland config (script) |
+| `SUPER + SHIFT + B` | Reload Waybar |
+| `SUPER + CTRL + B` | Toggle Waybar |
+| `SUPER + SHIFT + M` | Toggle light/dark theme |
+| `SUPER + ALT + G` | Toggle game mode (gaps become 0) |
+| `SUPER + SHIFT + H` | Toggle Hyprsunset (night light) |
+| `SUPER + SHIFT + W` | Change wallpaper (random) |
+| `SUPER + CTRL + W` | Open wallpaper selector |
+| `SUPER + ALT + W` | Start random wallpaper automation |
+
+### Media and hardware keys
+
+| Key | Action |
+| --- | --- |
+| `Volume Up / Down` | Raise / lower volume 5% (`wpctl`) |
+| `Volume Mute` | Mute audio |
+| `Mic Mute` | Mute microphone |
+| `Brightness Up / Down` | Increase / decrease brightness 5% (`brightnessctl`) |
+| `Next / Play / Pause / Prev` | Media playback control (`playerctl`) |
