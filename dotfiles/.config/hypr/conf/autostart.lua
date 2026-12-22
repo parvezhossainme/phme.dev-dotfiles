@@ -31,10 +31,7 @@ hl.on("hyprland.start", function ()
     -- Start polkit daemon
     hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
 
-    -- Restore wallpaper (skip for quickshell — handled inside ml4w-autostart)
-    if wallpaper_app ~= "quickshell" then
-        hl.exec_cmd("~/.config/ml4w/scripts/ml4w-wallpaper-app --restore")
-    end
+    -- Wallpaper restore (image + theming) is handled inside ml4w-autostart
 
     -- Autostart scripts
     hl.exec_cmd("~/.config/ml4w/scripts/ml4w-autostart > ~/.mydotfiles/ml4w-autostart.log 2>&1")
