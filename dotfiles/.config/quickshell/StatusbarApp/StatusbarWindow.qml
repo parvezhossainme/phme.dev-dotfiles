@@ -45,7 +45,7 @@ PanelWindow {
     // The active master file is merged over the built-in defaults, so a partial
     // or entirely missing file still leaves every value defined.
     readonly property var defaultSettings: ({
-        "bar":    { "height": 40, "reservedHeight": 72, "enabled": true, "alwaysExpanded": true },
+        "bar":    { "height": 40, "reservedHeight": 72, "enabled": true, "alwaysExpanded": true, "style": "kasumi" },
         "pill":   { "collapsedWidth": 0, "expandedWidth": 680, "radius": 12, "animationDuration": 350 },
         "modules":{ "left": ["terminal", "workspaces"],
                     "center": ["launcher", "clock", "swaync"],
@@ -192,11 +192,16 @@ PanelWindow {
     // restarts. Kept as a binding so a settings reload updates it for free.
     property bool barEnabled: settings.bar.enabled
 
-    // Hide completely and reserve no space when disabled.
-    visible: barEnabled
+    // Style "kasumi" renders the full-width Kasumi bar + screen frame instead
+    // (state/KasumiBarState.qml); this window stays alive as the IPC/settings
+    // owner but hides itself and reserves no space.
+    readonly property bool kasumiStyle: settings.bar.style === "kasumi"
+
+    // Hide completely and reserve no space when disabled or drawn by Kasumi.
+    visible: barEnabled && !kasumiStyle
     // Reserve 20px less than the band so the gap below the pill is smaller
     // than above (windows tile 20px higher).
-    exclusiveZone: barEnabled ? reservedHeight - 20 : 0
+    exclusiveZone: (barEnabled && !kasumiStyle) ? reservedHeight - 20 : 0
 
     // Persist the enabled state into the master file (override when present,
     // otherwise the shipped file) and apply it. applySettings re-parses the
