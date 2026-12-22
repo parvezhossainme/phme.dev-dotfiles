@@ -34,15 +34,15 @@ window#waybar {
 }
 
 .modules-left {
-    margin:8px 0px 8px 10px;
+    margin:6px 0px 6px 8px;
 }
 
 .modules-right {
-    margin:8px 10px 8px 0px;
+    margin:6px 8px 6px 0px;
 }
 
 .modules-center {
-    margin:8px 0px 8px 0px;
+    margin:6px 0px 6px 0px;
 }
 
 /* -----------------------------------------------------
@@ -51,8 +51,8 @@ window#waybar {
 
 #workspaces {
     background: @workspacesbackground1;
-    margin: 2px 9px 3px 1px;
-    padding: 0px 1px;
+    margin: 0px 9px 0px 0px;
+    padding: 0px;
     border-radius: 15px;
     border: 0px;
     font-weight: bold;
@@ -63,9 +63,9 @@ window#waybar {
 }
 
 #workspaces button {
-    padding: 0px 5px;
-    margin: 4px 3px;
-    min-width: 40px;
+    padding: 0px 6px;
+    margin: 3px;
+    min-width: 30px;
     border-radius: 15px;
     border: 0px;
     color: @textcolor2;
@@ -107,7 +107,7 @@ tooltip label {
 
 #window {
     background: @backgroundlight;
-    margin: 5px 12px 5px 0px;
+    margin: 3px 12px 3px 0px;
     padding: 2px 10px 0px 10px;
     border-radius: 12px;
     color:@textcolor1;
@@ -132,7 +132,7 @@ window#waybar.empty #window {
     font-weight: normal;
     font-style: normal;
     opacity:0.8;
-    border: 3px solid @backgroundlight;
+    border: 2px solid @backgroundlight;
 }
 
 #taskbar button {
@@ -265,7 +265,7 @@ window#waybar.empty #window {
     padding: 2px 10px 0px 10px;
     margin: 3px 12px 3px 0px;
     opacity:0.8;
-    border:3px solid @bordercolor;
+    border:2px solid @bordercolor;
 }
 
 /* -----------------------------------------------------
@@ -286,7 +286,7 @@ window#waybar.empty #window {
  * ----------------------------------------------------- */
 
 #custom-exit {
-    margin: 0px 2px 0px 0px;
+    margin: 0px 4px 0px 0px;
     padding: 0px 0px 0px 12px;
     border-left: 1px solid rgba(255, 255, 255, 0.35);
     font-size:20px;
@@ -304,8 +304,9 @@ window#waybar.empty #window {
     color: @textcolor1;
     border-radius: 15px;
     padding: 2px 10px 0px 10px;
-    margin: 5px 12px 5px 0px;
+    margin: 3px 12px 3px 0px;
     opacity:0.8;
+    border: 2px solid @bordercolor;
 }
 
 #custom-updates.green {
@@ -360,7 +361,7 @@ window#waybar.empty #window {
     padding: 2px 10px 0px 10px;
     margin: 3px 12px 3px 0px;
     opacity:0.8;
-    border:3px solid @bordercolor;
+    border:2px solid @bordercolor;
 }
 
 /* -----------------------------------------------------
@@ -373,8 +374,9 @@ window#waybar.empty #window {
     color: @textcolor1;
     border-radius: 15px;
     padding: 2px 10px 0px 10px;
-    margin: 5px 12px 5px 0px;
+    margin: 3px 12px 3px 0px;
     opacity:0.8;
+    border: 2px solid @bordercolor;
 }
 
 /* -----------------------------------------------------
@@ -387,8 +389,9 @@ window#waybar.empty #window {
     color: @textcolor1;
     border-radius: 15px;
     padding: 2px 10px 0px 10px;
-    margin: 5px 12px 5px 0px;
+    margin: 3px 12px 3px 0px;
     opacity:0.8;
+    border: 2px solid @bordercolor;
 }
 
 #pulseaudio.muted {
@@ -406,8 +409,9 @@ window#waybar.empty #window {
     color: @textcolor1;
     border-radius: 15px;
     padding: 2px 10px 0px 10px;
-    margin: 5px 12px 5px 0px;
+    margin: 3px 12px 3px 0px;
     opacity:0.8;
+    border: 2px solid @bordercolor;
 }
 
 #network.ethernet {
@@ -430,8 +434,9 @@ window#waybar.empty #window {
     color: @textcolor1;
     border-radius: 15px;
     padding: 2px 10px 0px 10px;
-    margin: 5px 12px 5px 0px;
+    margin: 3px 12px 3px 0px;
     opacity:0.8;
+    border: 2px solid @bordercolor;
 }
 
 #bluetooth.off {
@@ -450,8 +455,9 @@ window#waybar.empty #window {
     color: @textcolor1;
     border-radius: 15px;
     padding: 2px 10px 0px 10px;
-    margin: 5px 12px 5px 0px;
+    margin: 3px 12px 3px 0px;
     opacity:0.8;
+    border: 2px solid @bordercolor;
 }
 
 #battery.charging, #battery.plugged {
