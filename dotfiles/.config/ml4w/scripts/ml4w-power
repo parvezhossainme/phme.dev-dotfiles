@@ -1,12 +1,47 @@
 #!/usr/bin/env bash
 
-# Explicit power actions. Avoid hyprshutdown here: it waits for every app to
-# close (with no timeout) before exiting Hyprland, which can make shutdown hang.
+# Direct actions used when hyprshutdown is missing or stuck.
 lock_action()     { pidof hyprlock || hyprlock; }
 suspend_action()  { systemctl suspend; }
-logout_action()   { hyprctl dispatch 'hl.dsp.exit()'; }
-reboot_action()   { systemctl reboot; }
-poweroff_action() { systemctl poweroff; }
+logout_now()      { hyprctl dispatch 'hl.dsp.exit()'; }
+reboot_now()      { systemctl reboot; }
+poweroff_now()    { systemctl poweroff; }
+
+# Run hyprshutdown in the foreground (--no-fork) with a bounded timeout so a
+# stuck app cannot block shutdown forever; fall back to the direct action if
+# hyprshutdown fails or times out. Override timeout with ML4W_POWER_TIMEOUT.
+run_graceful() {
+    local label="$1"
+    local post_cmd="$2"
+    local fallback="$3"
+    local timeout="${ML4W_POWER_TIMEOUT:-8}"
+
+    case "$timeout" in
+        ''|*[!0-9]*|0)
+            timeout=8
+            ;;
+    esac
+
+    if ! command -v hyprshutdown >/dev/null 2>&1; then
+        "$fallback"
+        return
+    fi
+
+    local -a args=(--no-fork -t "$label")
+    if [ -n "$post_cmd" ]; then
+        args+=(--post-cmd "$post_cmd")
+    fi
+
+    timeout --kill-after=1 "$timeout" hyprshutdown "${args[@]}"
+    local status=$?
+    if [ "$status" -ne 0 ]; then
+        "$fallback"
+    fi
+}
+
+logout_action()   { run_graceful 'Logging out...' '' logout_now; }
+reboot_action()   { run_graceful 'Restarting...' 'systemctl reboot' reboot_now; }
+poweroff_action() { run_graceful 'Shutting down...' 'systemctl poweroff' poweroff_now; }
 
 # Help menu output
 show_help() {
