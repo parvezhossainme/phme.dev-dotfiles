@@ -74,13 +74,14 @@ cmd_status() {
     done
     if pgrep -x dockerd >/dev/null 2>&1; then
         printf 'dockerd          running (PID %s)\n' "$(pgrep -x dockerd | paste -sd, -)"
+        [ -S /var/run/docker.sock ] && printf 'docker.sock      present\n'
     else
         printf 'dockerd          not running\n'
-    fi
-    if [ -S /var/run/docker.sock ]; then
-        printf 'docker.sock      present\n'
-    else
-        printf 'docker.sock      absent\n'
+        if [ -S /var/run/docker.sock ]; then
+            printf 'docker.sock      stale file (cleared on reboot)\n'
+        else
+            printf 'docker.sock      absent\n'
+        fi
     fi
 }
 
