@@ -26,6 +26,8 @@ Singleton {
     property real diskTotal: 0     // GB
 
     property int gpuUsage: -1      // %, -1 = unavailable
+    property int cpuFan: -1        // RPM, -1 = unavailable
+    property int gpuFan: -1        // RPM, -1 = unavailable
     property string netIface: ""
     property real netDown: 0       // bytes/s
     property real netUp: 0         // bytes/s
@@ -49,6 +51,8 @@ Singleton {
     property real _prevIdle: 0
     property string _tempPath: ""
     property string _gpuPath: ""
+    property string _cpuFanPath: ""
+    property string _gpuFanPath: ""
     property real _prevRx: -1
     property real _prevTx: -1
     property real _prevNetTs: 0
@@ -242,6 +246,28 @@ Singleton {
         }
     }
 
+    FileView {
+        id: cpuFanFile
+        path: root._cpuFanPath
+        printErrors: false
+        onLoaded: {
+            const v = parseInt(text());
+            if (!isNaN(v))
+                root.cpuFan = v;
+        }
+    }
+
+    FileView {
+        id: gpuFanFile
+        path: root._gpuFanPath
+        printErrors: false
+        onLoaded: {
+            const v = parseInt(text());
+            if (!isNaN(v))
+                root.gpuFan = v;
+        }
+    }
+
     Timer {
         interval: root.interval
         running: true
@@ -255,6 +281,10 @@ Singleton {
                 tempFile.reload();
             if (root._gpuPath !== "")
                 gpuFile.reload();
+            if (root._cpuFanPath !== "")
+                cpuFanFile.reload();
+            if (root._gpuFanPath !== "")
+                gpuFanFile.reload();
             netFile.reload();
             diskFile.reload();
             loadFile.reload();
@@ -282,6 +312,19 @@ Singleton {
         command: ["sh", "-c", "ls /sys/class/drm/card*/device/gpu_busy_percent 2>/dev/null | head -n1"]
         stdout: StdioCollector {
             onStreamFinished: root._gpuPath = text.trim()
+        }
+    }
+
+    // ASUS laptop fan sensors (asus hwmon: cpu_fan/gpu_fan labels, fan1/fan2 fallback)
+    Process {
+        running: true
+        command: ["sh", "-c", "for d in /sys/class/hwmon/hwmon*; do [ \"$(cat $d/name 2>/dev/null)\" = asus ] || continue; for f in $d/fan*_input; do [ -f \"$f\" ] || continue; l=$(cat ${f%_input}_label 2>/dev/null); case \"$l\" in cpu_fan) cpu=$f;; gpu_fan) gpu=$f;; esac; done; [ -n \"$cpu\" ] || cpu=$d/fan1_input; [ -n \"$gpu\" ] || gpu=$d/fan2_input; break; done; printf '%s|%s' \"$cpu\" \"$gpu\""]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const parts = text.trim().split("|");
+                root._cpuFanPath = parts[0] || "";
+                root._gpuFanPath = parts[1] || "";
+            }
         }
     }
 
