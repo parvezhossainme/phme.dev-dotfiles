@@ -132,6 +132,19 @@ hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = tr
 hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("playerctl play-pause"), { locked = true, description = "Play audio" })
 hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("playerctl previous"),   { locked = true, description = "Previous track" })
 
+-- ASUS TUF Gaming A14 (FA401UU) function keys
+-- Fn+F4 emits XF86Launch4; hardware supports white Static Aura only, so cycle the supported backlight levels.
+hl.bind("XF86Launch4", hl.dsp.exec_cmd("asusctl leds next"), { locked = true, description = "Cycle keyboard backlight" })
+-- Fn+F9 is presented by firmware as SUPER + P; keep XF86Display as a fallback for other output modes.
+hl.bind("SUPER + P", hl.dsp.exec_cmd("~/.config/ml4w/scripts/ml4w-display-mode"), { description = "Cycle display mode" })
+hl.bind("XF86Display", hl.dsp.exec_cmd("~/.config/ml4w/scripts/ml4w-display-mode"), { locked = true, description = "Cycle display mode" })
+-- Fn+F10 emits XF86TouchpadToggle.
+hl.bind("XF86TouchpadToggle", hl.dsp.exec_cmd("~/.config/ml4w/scripts/ml4w-toggle-touchpad"), { locked = true, description = "Toggle touchpad" })
+-- Fn+F12 airplane mode (cover all wireless keysyms emitted by ASUS WMI/ITE devices).
+hl.bind("XF86RFKill", hl.dsp.exec_cmd("~/.config/ml4w/scripts/ml4w-toggle-airplane"), { locked = true, description = "Toggle airplane mode" })
+hl.bind("XF86WLAN", hl.dsp.exec_cmd("~/.config/ml4w/scripts/ml4w-toggle-airplane"), { locked = true, description = "Toggle airplane mode" })
+hl.bind("XF86Bluetooth", hl.dsp.exec_cmd("~/.config/ml4w/scripts/ml4w-toggle-airplane"), { locked = true, description = "Toggle airplane mode" })
+
 
 -- -- Configuration
 -- local mainMod = "SUPER" -- Sets "Windows" key as main modifier

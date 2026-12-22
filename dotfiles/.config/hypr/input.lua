@@ -19,3 +19,18 @@ hl.config({
         },
     },
 })
+
+-- ML4W touchpad toggle (written by ~/.config/ml4w/scripts/ml4w-toggle-touchpad).
+-- Always set the touchpad state explicitly so a previous disabled state cannot
+-- persist across reloads.
+local touchpad_disabled = false
+local touchpad_state = io.open(os.getenv("HOME") .. "/.cache/ml4w-touchpad-disabled", "r")
+if touchpad_state then
+    local line = touchpad_state:read("*l")
+    touchpad_state:close()
+    touchpad_disabled = (line == "1")
+end
+hl.device({
+    name = "asup1208:00-093a:3011-touchpad",
+    enabled = not touchpad_disabled,
+})

@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Cycle display projection modes on Hyprland: extend -> duplicate -> internal only -> external only.
+# Safe default: never disables the internal display unless an external output is already active.
+set -u
+
+INTERNAL="${ML4W_INTERNAL_MONITOR:-eDP-1}"
+STATE="${XDG_RUNTIME_DIR:-/tmp}/ml4w-display-mode.internal"
+
+notify() {
+    if command -v notify-send >/dev/null 2>&1; then
+        notify-send -a "Display mode" "Display mode" "$1" >/dev/null 2>&1
+    else
+        printf '%s\n' "$1" >&2
+    fi
+}
+
+command -v hyprctl >/dev/null 2>&1 || { notify "hyprctl not found"; exit 1; }
+command -v jq >/dev/null 2>&1 || { notify "jq not found"; exit 1; }
+
+all=$(hyprctl monitors all -j 2>/dev/null) || { notify "Cannot query monitors"; exit 1; }
+active=$(hyprctl monitors -j 2>/dev/null) || active="$all"
+
+external=$(jq -r --arg i "$INTERNAL" '[.[] | select(.name != $i) | .name][0] // empty' <<<"$all" 2>/dev/null)
+if [ -z "$external" ]; then
+    notify "No external display connected"
+    exit 0
+fi
+
+is_active() {
+    local name="$1"
+    [ "$(jq -r --arg n "$name" 'any(.[]; .name == $n and ((.disabled // false) == false))' <<<"$active" 2>/dev/null)" = "true" ]
+}
+
+internal_active=false
+external_active=false
+is_active "$INTERNAL" && internal_active=true
+is_active "$external" && external_active=true
+mirror=$(jq -r --arg e "$external" '[.[] | select(.name == $e) | (.mirrorOf // "none")][0] // "none"' <<<"$active" 2>/dev/null)
+
+if [ "$internal_active" = true ] && [ "$external_active" = false ]; then
+    current="internal"
+elif [ "$internal_active" = false ] && [ "$external_active" = true ]; then
+    current="external"
+elif [ "$external_active" = true ] && [ "$mirror" = "$INTERNAL" ]; then
+    current="duplicate"
+else
+    current="extend"
+fi
+
+# Capture the internal display's current rule so it can be restored after external-only.
+if [ "$internal_active" = true ]; then
+    saved=$(jq -r --arg i "$INTERNAL" '.[] | select(.name == $i) | "\(.width)x\(.height)@\(.refreshRate),\(.x)x\(.y),\(.scale)"' <<<"$active" 2>/dev/null | head -n1)
+    [ -n "$saved" ] && printf '%s\n' "$saved" > "$STATE" 2>/dev/null || true
+fi
+
+enable_internal() {
+    local rule=""
+    [ -f "$STATE" ] && rule=$(head -n1 "$STATE" 2>/dev/null)
+    if [ -n "$rule" ]; then
+        hyprctl keyword monitor "$INTERNAL,$rule" >/dev/null 2>&1
+    else
+        hyprctl keyword monitor "$INTERNAL,preferred,auto,1" >/dev/null 2>&1
+    fi
+}
+
+enable_external() {
+    hyprctl keyword monitor "$external,preferred,auto,1" >/dev/null 2>&1
+}
+
+# Next mode in the cycle.
+case "$current" in
+    extend)    next="duplicate" ;;
+    duplicate) next="internal" ;;
+    internal)  next="external" ;;
+    external)  next="extend" ;;
+    *)         next="extend" ;;
+esac
+
+case "$next" in
+    extend)
+        enable_internal
+        enable_external
+        ;;
+    duplicate)
+        enable_internal
+        # External mirrors the internal display (duplicate).
+        hyprctl keyword monitor "$external,preferred,auto,1,mirror,$INTERNAL" >/dev/null 2>&1
+        ;;
+    internal)
+        hyprctl keyword monitor "$external,disable" >/dev/null 2>&1
+        enable_internal
+        ;;
+    external)
+        # Activate external first and verify it before ever disabling the internal screen.
+        if [ "$external_active" = false ]; then
+            enable_external
+            sleep 0.4
+        fi
+        active_now=$(hyprctl monitors -j 2>/dev/null)
+        ext_ok=$(jq -r --arg e "$external" 'any(.[]; .name == $e and ((.disabled // false) == false))' <<<"$active_now" 2>/dev/null)
+        if [ "$ext_ok" != "true" ]; then
+            enable_internal
+            notify "External display did not activate; keeping internal display"
+            exit 1
+        fi
+        hyprctl keyword monitor "$INTERNAL,disable" >/dev/null 2>&1
+        ;;
+esac
+
+sleep 0.3
+active_after=$(hyprctl monitors -j 2>/dev/null)
+if [ "$(jq 'length' <<<"$active_after" 2>/dev/null)" = "0" ]; then
+    enable_internal
+    notify "No active display detected; restored internal display"
+    exit 1
+fi
+
+case "$next" in
+    extend)    label="Extend" ;;
+    duplicate) label="Duplicate" ;;
+    internal)  label="Internal only" ;;
+    external)  label="External only" ;;
+    *)         label="$next" ;;
+esac
+notify "$label"
