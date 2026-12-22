@@ -18,7 +18,8 @@ Commands:
   status  Show Docker service, socket and daemon state
   help    Show this help
 
-Note: turning Docker on/off uses sudo.
+Note: turning Docker on/off asks for admin authentication (sudo in a terminal,
+or a polkit password dialog when run without a terminal).
 EOF
 }
 
@@ -33,6 +34,11 @@ need_cmd() {
 run_systemctl() {
     if [ "$(id -u)" -eq 0 ]; then
         systemctl "$@"
+    elif [ -t 0 ] && [ -t 1 ]; then
+        need_cmd sudo
+        sudo systemctl "$@"
+    elif command -v pkexec >/dev/null 2>&1 && [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ]; then
+        pkexec systemctl "$@"
     else
         need_cmd sudo
         sudo systemctl "$@"
