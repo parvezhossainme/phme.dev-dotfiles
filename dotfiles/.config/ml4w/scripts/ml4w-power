@@ -7,6 +7,51 @@ logout_now()      { hyprctl dispatch 'hl.dsp.exit()'; }
 reboot_now()      { systemctl reboot; }
 poweroff_now()    { systemctl poweroff; }
 
+# Full-screen fade transition shown while hyprshutdown closes apps. It runs
+# as its own Quickshell instance and ignores SIGTERM, because hyprshutdown
+# SIGTERMs every layer-surface pid at startup; the overlay leaves by itself
+# once hyprshutdown's UI layer is mapped.
+FADE_DIR="$HOME/.config/quickshell/shutdown-overlay"
+FADE_PIDFILE="${XDG_RUNTIME_DIR:-/tmp}/phme-shutdown-overlay.pid"
+
+fade_show() {
+    local mode="$1"
+    local label="$2"
+
+    [ -f "$FADE_DIR/shell.qml" ] || return 0
+    command -v qs >/dev/null 2>&1 || return 0
+
+    fade_hide
+
+    PHME_SHUTDOWN_MODE="$mode" PHME_SHUTDOWN_LABEL="$label" \
+        bash -c "trap '' TERM INT HUP; exec qs -p \"$FADE_DIR\"" \
+        >/dev/null 2>&1 &
+    echo "$!" > "$FADE_PIDFILE"
+
+    # Wait briefly for the overlay surface, then let its fade-in finish.
+    local i=0
+    while [ "$i" -lt 16 ]; do
+        if hyprctl layers 2>/dev/null | grep -q 'namespace: phme-shutdown'; then
+            break
+        fi
+        sleep 0.05
+        i=$((i + 1))
+    done
+    sleep 0.30
+}
+
+fade_hide() {
+    [ -f "$FADE_PIDFILE" ] || return 0
+    local pid
+    pid="$(cat "$FADE_PIDFILE" 2>/dev/null || true)"
+    rm -f "$FADE_PIDFILE"
+    [ -n "$pid" ] || return 0
+    # Only signal the pid if it still belongs to the overlay instance.
+    if tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q 'shutdown-overlay'; then
+        kill -KILL "$pid" 2>/dev/null || true
+    fi
+}
+
 # Run hyprshutdown in the foreground (--no-fork) with a bounded timeout so a
 # stuck app cannot block shutdown forever; fall back to the direct action if
 # hyprshutdown fails or times out. Override timeout with ML4W_POWER_TIMEOUT.
@@ -14,6 +59,7 @@ run_graceful() {
     local label="$1"
     local post_cmd="$2"
     local fallback="$3"
+    local mode="$4"
     local timeout="${ML4W_POWER_TIMEOUT:-8}"
 
     case "$timeout" in
@@ -22,8 +68,17 @@ run_graceful() {
             ;;
     esac
 
-    if ! command -v hyprshutdown >/dev/null 2>&1; then
+    fade_show "$mode" "$label"
+
+    # Reboot/poweroff fallbacks leave the overlay up until power-off; a logout
+    # fallback exits the session, so drop the overlay process explicitly.
+    run_fallback() {
+        [ "$mode" = logout ] && fade_hide
         "$fallback"
+    }
+
+    if ! command -v hyprshutdown >/dev/null 2>&1; then
+        run_fallback
         return
     fi
 
@@ -35,13 +90,24 @@ run_graceful() {
     timeout --kill-after=1 "$timeout" hyprshutdown "${args[@]}"
     local status=$?
     if [ "$status" -ne 0 ]; then
-        "$fallback"
+        run_fallback
+        return
     fi
+
+    # hyprshutdown exited normally. If the system is still running (e.g. the
+    # user cancelled), fade the overlay back out; during real shutdown the
+    # state is stopping and the black overlay stays until power-off.
+    sleep 0.6
+    case "$(systemctl is-system-running 2>/dev/null || true)" in
+        running|degraded|starting|initializing)
+            fade_hide
+            ;;
+    esac
 }
 
-logout_action()   { run_graceful 'Logging out...' '' logout_now; }
-reboot_action()   { run_graceful 'Restarting...' 'systemctl reboot' reboot_now; }
-poweroff_action() { run_graceful 'Shutting down...' 'systemctl poweroff' poweroff_now; }
+logout_action()   { run_graceful 'Logging out...' '' logout_now logout; }
+reboot_action()   { run_graceful 'Restarting...' 'systemctl reboot' reboot_now reboot; }
+poweroff_action() { run_graceful 'Shutting down...' 'systemctl poweroff' poweroff_now poweroff; }
 
 # Help menu output
 show_help() {
