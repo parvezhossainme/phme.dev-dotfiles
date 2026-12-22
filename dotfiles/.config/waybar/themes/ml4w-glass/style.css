@@ -224,7 +224,7 @@ window#waybar.empty #window {
 
 #custom-exit {
     font-size: 20px;
-    margin-right: 12px;
+    margin-right: 0px;
 }
 
 /* -----------------------------------------------------
@@ -275,7 +275,7 @@ window#waybar.empty #window {
 
 #clock {
     margin-left: 0px;
-    margin-right: 0px;
+    margin-right: 12px;
 }
 
 #clock:hover {

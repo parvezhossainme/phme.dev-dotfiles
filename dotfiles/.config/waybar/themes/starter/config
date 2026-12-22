@@ -16,6 +16,7 @@
     ],
     // Modules Left
     "modules-left": [
+        "clock",
         "custom/appmenu",
         "custom/settings",
         "hyprland/window",
@@ -37,8 +38,7 @@
         "custom/hypridle",
         "custom/hyprshade",
         "tray",
-        "custom/exit",
         "custom/ml4w-welcome",
-        "clock"
+        "custom/exit"
     ]
 }

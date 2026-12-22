@@ -13,6 +13,7 @@
     ],
     // Modules Left
     "modules-left": [
+        "clock",
         "custom/appmenu",
         //"wlr/taskbar",
         //"group/quicklinks",
@@ -35,8 +36,7 @@
         "group/tools",
         "tray",
         "custom/notification",
-        "custom/exit",
         "custom/ml4w-welcome",
-        "clock"
+        "custom/exit"
     ]
 }
