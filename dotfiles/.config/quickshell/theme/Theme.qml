@@ -25,6 +25,7 @@ Singleton {
     readonly property color error: WallustColors.color1
 
     readonly property int barHeight: 30
+    readonly property int barTopGap: 2
     readonly property int bottomHeight: 5
     readonly property int shellWidth: 7
     readonly property int radius: 40

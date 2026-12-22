@@ -13,6 +13,10 @@ PanelWindow {
         right: true
     }
 
+    margins {
+        top: Theme.barTopGap
+    }
+
     implicitHeight: Theme.barHeight
     color: Theme.base
 

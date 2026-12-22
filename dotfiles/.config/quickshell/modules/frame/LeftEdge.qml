@@ -9,6 +9,9 @@ PanelWindow {
         left: true
         bottom: true
     }
+    margins {
+        top: Theme.barTopGap
+    }
     implicitWidth: Theme.shellWidth
     color: Theme.base
 

@@ -21,7 +21,7 @@ PanelWindow {
     }
 
     margins {
-        top: Theme.barHeight
+        top: Theme.barHeight + Theme.barTopGap
         bottom: Theme.bottomHeight
         left: Theme.shellWidth
         right: Theme.shellWidth
