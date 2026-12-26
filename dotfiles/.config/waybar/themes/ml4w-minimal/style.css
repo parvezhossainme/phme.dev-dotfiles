@@ -398,6 +398,12 @@ window#waybar.empty #window {
     color: @textcolor;
 }
 
+#network.speed {
+    font-size: 13px;
+    color: @iconcolor;
+    margin: 0px 12px 0px 0px;
+}
+
 /* -----------------------------------------------------
  * Bluetooth
  * ----------------------------------------------------- */

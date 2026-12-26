@@ -330,6 +330,18 @@
     "on-click": "~/.config/ml4w/settings/networkmanager.sh",
     "on-click-right": "~/.config/ml4w/scripts/ml4w-toggle-nmapplet toggle"
   },
+  // Network Speed (download / upload bytes per second)
+  "network#speed": {
+    "interval": 1,
+    "format": "↓{bandwidthDownBytes:>} ↑{bandwidthUpBytes:>}",
+    "format-wifi": "↓{bandwidthDownBytes:>} ↑{bandwidthUpBytes:>}",
+    "format-ethernet": "↓{bandwidthDownBytes:>} ↑{bandwidthUpBytes:>}",
+    "format-disconnected": "",
+    "format-disabled": "",
+    "tooltip": false,
+    "on-click": "~/.config/ml4w/settings/networkmanager.sh",
+    "on-click-right": "~/.config/ml4w/scripts/ml4w-toggle-nmapplet toggle"
+  },
   // Battery
   "battery": {
     "interval": 1,

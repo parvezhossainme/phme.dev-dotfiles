@@ -64,6 +64,7 @@
         //"backlight",
         "bluetooth",
         "network",
+        "network#speed",
         "battery",
         "power-profiles-daemon",
         "group/hardware",
