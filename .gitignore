@@ -122,5 +122,11 @@ dotfiles/.config/fish/fish_variables
 * (copy *).*
 
 
+# Runtime state markers
+dotfiles/.config/ml4w/settings/waybar-disabled
+dotfiles/.config/ml4w/settings/gamemode-enabled
+dotfiles/.config/ml4w/settings/hide-fastfetch
+dotfiles/.config/ml4w/settings/wallpaper_cache
+
 # Local agent config (kept local, never tracked)
 .claude/

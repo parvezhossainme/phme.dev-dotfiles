@@ -10,7 +10,7 @@ Built on the ML4W dotfiles base (2.9.9.5 stable layout), customized for this mac
 - Branch: `main`
 - Clone target: `~/.mydotfiles/phme.dev-dotfiles`
 
-The live configuration is symlinked from this repo: `~/.config/*` entries and the home dotfiles (`.bashrc`, `.zshrc`, `.gtkrc-2.0`, `.Xresources`) point into `dotfiles/`.
+The live configuration is symlinked from this repo: `~/.config/*` entries, `~/wallpapers`, and the home dotfiles (`.bashrc`, `.zshrc`, `.gtkrc-2.0`, `.Xresources`) point into `dotfiles/`.
 
 ## Repository Layout
 
@@ -21,10 +21,11 @@ The live configuration is symlinked from this repo: `~/.config/*` entries and th
   - `.config/rofi`, `.config/swaync`, `.config/wlogout`, `.config/walker` — launcher, notifications, logout and app selection
   - `.config/kitty`, `.config/btop`, `.config/fastfetch`, `.config/ohmyposh` — terminal and CLI tools
   - `.config/gtk-3.0`, `.config/gtk-4.0`, `.config/matugen`, `.config/qt6ct`, `.config/xsettingsd` — GTK/Qt theming
-  - `.config/waypaper`, `.config/sidepad`, `.config/vim` — wallpaper, sidepad and editor config
+  - `.config/waypaper`, `.config/vim` — wallpaper and editor config
   - `.config/bashrc`, `.config/zshrc`, `.config/fish` — shell configuration
 - `phme.dev/phme-apps` — CLI that installs and auto-updates PDFcraft and Wordcraft AppImages
 - `phme.dev/phme-docker` — CLI to manually turn Docker on/off (kept off by default)
+- `phme.dev/phme-gpu` — live GPU / hybrid-graphics dashboard and per-app NVIDIA launcher
 - `phme.dev/kasumi-greeter/` — backup copies of the kasumi login-screen config files (greeter settings, monitor/keyboard config, greetd config)
 
 ## Screenshot
@@ -35,7 +36,7 @@ The live configuration is symlinked from this repo: `~/.config/*` entries and th
 
 ### Workspaces and monitors
 
-Defined in `.config/hypr/workspaces.lua` and `.config/hypr/hyprland-gui.lua`:
+Workspace rules live in `.config/hypr/workspaces.lua` (loaded by `hyprland.lua`) and `.config/hypr/hyprland-gui.lua` (HyprMod settings):
 
 | Workspace | Monitor | Rule |
 | --- | --- | --- |
@@ -44,7 +45,7 @@ Defined in `.config/hypr/workspaces.lua` and `.config/hypr/hyprland-gui.lua`:
 | 3 | `eDP-1` | pinned to laptop display |
 | 4 | `HDMI-A-1` | pinned to external display |
 
-Monitors: laptop `eDP-1` (2560x1600@165Hz, scale 1.67) and external `HDMI-A-1` (1920x1080).
+Monitors (`.config/hypr/monitors.lua` + `.config/hypr/hyprland-gui.lua`): laptop `eDP-1` (2560x1600@165Hz, scale 1.67) and external `HDMI-A-1` (1920x1080@100Hz, scale 1.0).
 
 ### Window gaps and decorations
 
@@ -58,7 +59,7 @@ Defined in `.config/hypr/conf/windows/default.lua` and `.config/hypr/conf/decora
 ### Applications and desktop fixes
 
 - **Screenshot editor**: `swappy -f` in the `screenshot-editor` setting, used by the **Edit** action in the screenshot menu.
-- **Emoji picker**: `rofi -modi emoji -show emoji` in `emojipicker.sh` using `rofi-emoji`. The `SUPER + CTRL + E` binding is commented out in `.config/hypr/conf/keybindings/default.lua`; uncomment it to enable.
+- **Emoji picker**: `rofi -modi emoji -show emoji` in `emojipicker.sh`, which requires the `rofi-emoji` package (not installed by default). The `SUPER + CTRL + E` binding is commented out in `.config/hypr/conf/keybindings/default.lua`; install the package and uncomment it to enable.
 - **No Flatpak dependency**: Flatpak is removed. Waybar launchers use the local settings app and Quickshell IPC (`qs ipc call sidebar/welcome/calendar/power toggle`); update scripts only run `flatpak update` if `flatpak` exists.
 - **Icons**: Rofi and xsettingsd are pinned to the `kora` icon theme; `gdk-pixbuf2` (official, with glycin SVG support) is required so SVG app icons render.
 
@@ -133,6 +134,20 @@ phme-docker help
 Uses `sudo` in a terminal; when run without a terminal, it falls back to
 `pkexec` (polkit password dialog).
 
+## `phme.dev/phme-gpu`
+
+Live GPU / hybrid-graphics dashboard for kitty, linked as `~/.local/bin/phme-gpu`.
+Shows the graphics mode, both GPUs, processes with GPU device nodes open, and
+which GPU Chrome's GPU process is using.
+
+```bash
+phme-gpu                 # live dashboard (refresh every 2s)
+phme-gpu --once          # print one report and exit
+phme-gpu --interval 5    # change refresh interval
+phme-gpu run <command>   # launch an app on the NVIDIA dGPU (e.g. phme-gpu run chrome)
+phme-gpu help
+```
+
 ## Quick Start / Restore
 
 ```bash
@@ -142,6 +157,8 @@ REPO="$HOME/.mydotfiles/phme.dev-dotfiles"
 mkdir -p ~/.local/bin ~/.config
 ln -sfn "$REPO/phme.dev/phme-apps"   ~/.local/bin/phme-apps
 ln -sfn "$REPO/phme.dev/phme-docker" ~/.local/bin/phme-docker
+ln -sfn "$REPO/phme.dev/phme-gpu"    ~/.local/bin/phme-gpu
+ln -sfn "$REPO/dotfiles/wallpapers"  "$HOME/wallpapers"
 
 for f in .bashrc .zshrc .gtkrc-2.0 .Xresources; do
     ln -sfn "$REPO/dotfiles/$f" "$HOME/$f"
@@ -172,7 +189,7 @@ git push origin main
 
 ## Notes
 
-- `.gitignore` excludes temp/backup files (`*.bak`, `*.old`, `*.tmp`, `* (copy *).*`, `fish_variables`).
+- `.gitignore` excludes temp/backup files (`*.bak`, `*.old`, `*.tmp`, `* (copy *).*`, `fish_variables`), runtime toggle markers (`waybar-disabled`, `gamemode-enabled`, `hide-fastfetch`, `wallpaper_cache`) and local agent config (`.claude/`).
 - Waybar first-click fix: `.config/ml4w/bin/lspci` caches the static `lspci -vnn` output in `$XDG_RUNTIME_DIR` so Hyprland's `systeminfo` (which Waybar 0.16 calls synchronously on the first workspace click after start, to detect the Lua dispatch protocol) answers in ~40 ms instead of waking/scanning with `lspci` (up to ~2.3 s when cold). `hypr/conf/ml4w.lua` puts `~/.config/ml4w/bin` first on Hyprland's `PATH`; `hypr/conf/autostart.lua` fills the cache at login. Other `lspci` calls pass through to `/usr/bin/lspci`.
 - Always review before committing:
 
@@ -194,7 +211,7 @@ Source: `dotfiles/.config/hypr/conf/keybindings/default.lua` (`mainMod = SUPER`)
 | `SUPER + E` | Open file manager |
 | `SUPER + A` | Open application launcher (Rofi) |
 | `SUPER + V` | Open clipboard manager (cliphist) |
-| `SUPER + CTRL + C` | Calculator / Calendar widget *(bound twice in default.lua: line 9 calculator, line 100 calendar — remove one if they conflict)* |
+| `SUPER + CTRL + C` | Open Calendar widget (Quickshell) |
 | `SUPER + CTRL + K` | Show keybindings |
 | `SUPER + CTRL + S` | Toggle sidebar widget (Quickshell) |
 | `SUPER + Tab` | Open Select Window overview |
@@ -257,6 +274,7 @@ Source: `dotfiles/.config/hypr/conf/keybindings/default.lua` (`mainMod = SUPER`)
 | `SUPER + SHIFT + W` | Change wallpaper (random) |
 | `SUPER + CTRL + W` | Open wallpaper selector |
 | `SUPER + ALT + W` | Start random wallpaper automation |
+| `SUPER + P` / `XF86Display` | Cycle display mode |
 
 ### Media and hardware keys
 
@@ -267,3 +285,6 @@ Source: `dotfiles/.config/hypr/conf/keybindings/default.lua` (`mainMod = SUPER`)
 | `Mic Mute` | Mute microphone |
 | `Brightness Up / Down` | Increase / decrease brightness 5% (`brightnessctl`) |
 | `Next / Play / Pause / Prev` | Media playback control (`playerctl`) |
+| `Fn + F4` | Cycle keyboard backlight (`asusctl`) |
+| `Fn + F10` | Toggle touchpad |
+| `Fn + F12` | Toggle airplane mode |

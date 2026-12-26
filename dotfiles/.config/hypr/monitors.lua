@@ -4,7 +4,8 @@ hl.monitor({
     output = "eDP-1",
     mode = "2560x1600@165.0",
     position = "4480x-40",
-    scale = 1.33,
+    scale = 1.67,
+    cm = "srgb",
     bitdepth = 10
 })
 hl.monitor({

@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-cache_file="$HOME/.cache/toggle_animation"
-if [[ $(cat $HOME/.config/hypr/conf/animation.conf) == *"disabled"* ]]; then
-    echo ":: Toggle blocked by disabled.conf variation."
+# Toggle Hyprland animations at runtime (works with the Lua config).
+
+if ! command -v hyprctl >/dev/null 2>&1; then
+    echo "hyprctl not found" >&2
+    exit 1
+fi
+
+state=$(hyprctl getoption animations:enabled -j 2>/dev/null | jq -r '.bool // empty')
+
+if [ "$state" = "true" ]; then
+    hyprctl eval 'hl.config({animations={enabled=false}})' >/dev/null
+    echo ":: Animations disabled"
 else
-    if [ -f $cache_file ]; then
-        hyprctl keyword animations:enabled true
-        rm $cache_file
-    else
-        hyprctl keyword animations:enabled false
-        touch $cache_file
-    fi
+    hyprctl eval 'hl.config({animations={enabled=true}})' >/dev/null
+    echo ":: Animations enabled"
 fi

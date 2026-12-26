@@ -18,7 +18,6 @@ cursor_theme="$(grep 'gtk-cursor-theme-name' "$config" | sed 's/.*\s*=\s*//')"
 cursor_size="$(grep 'gtk-cursor-theme-size' "$config" | sed 's/.*\s*=\s*//')"
 font_name="$(grep 'gtk-font-name' "$config" | sed 's/.*\s*=\s*//')"
 prefer_dark_theme="$(grep 'gtk-application-prefer-dark-theme' "$config" | sed 's/.*\s*=\s*//')"
-terminal=$(cat $HOME/.config/ml4w/settings/terminal.sh)
 
 # Echo value for debugging
 echo "GTK-Theme:" $gtk_theme
@@ -32,17 +31,16 @@ else
 fi
 echo "Color Theme:" $prefer_dark_theme_value
 echo "Font Name:" $font_name
-echo "Terminal:" $terminal
 
 # Update gsettings
 gsettings set "$gnome_schema" gtk-theme "$gtk_theme"
 gsettings set "$gnome_schema" icon-theme "$icon_theme"
 gsettings set "$gnome_schema" cursor-theme "$cursor_theme"
+gsettings set "$gnome_schema" cursor-size "$cursor_size"
 gsettings set "$gnome_schema" font-name "$font_name"
 gsettings set "$gnome_schema" color-scheme "$prefer_dark_theme_value"
 
 # Update cursor for Hyprland
-if [ -f ~/.config/hypr/conf/cursor.conf ]; then
-    echo "exec-once = hyprctl setcursor $cursor_theme $cursor_size" >~/.config/hypr/conf/cursor.conf
-    hyprctl setcursor $cursor_theme $cursor_size
+if command -v hyprctl >/dev/null 2>&1; then
+    hyprctl setcursor "$cursor_theme" "$cursor_size"
 fi

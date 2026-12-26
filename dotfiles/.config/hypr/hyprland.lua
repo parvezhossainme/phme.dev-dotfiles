@@ -12,6 +12,9 @@ require("functions")
 require("monitors")
 require("conf.monitor")
 
+-- WORKSPACES
+require("workspaces")
+
 -- INPUT
 require("input")
 

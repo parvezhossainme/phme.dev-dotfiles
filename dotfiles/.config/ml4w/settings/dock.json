@@ -5,10 +5,10 @@
     },
     "apps": {
         "pinned": [
-            "firefox",
+            "google-chrome",
             "kitty",
             "thunar",
-            "org.gnome.Calculator"
+            "org.gnome.Nautilus"
         ]
     }
 }

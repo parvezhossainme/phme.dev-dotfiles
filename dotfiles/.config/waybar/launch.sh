@@ -112,6 +112,7 @@ _toggle_module "wlr/taskbar" "$HOME/.config/ml4w/settings/waybar_taskbar.sh"
 _toggle_module "group/quicklinks" "$HOME/.config/ml4w/settings/waybar_quicklinks.sh"
 _toggle_module "hyprland/window" "$HOME/.config/ml4w/settings/waybar_window.sh"
 _toggle_module "network" "$HOME/.config/ml4w/settings/waybar_network.sh"
+_toggle_module "network#speed" "$HOME/.config/ml4w/settings/waybar_network.sh"
 _toggle_module "tray" "$HOME/.config/ml4w/settings/waybar_systray.sh"
 
 # -----------------------------------------------------
