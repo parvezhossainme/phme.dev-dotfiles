@@ -172,6 +172,7 @@ git push origin main
 
 ## Notes
 
+- `.gitignore` excludes temp/backup files (`*.bak`, `*.old`, `*.tmp`, `* (copy *).*`, `fish_variables`).
 - Always review before committing:
 
 ```bash
