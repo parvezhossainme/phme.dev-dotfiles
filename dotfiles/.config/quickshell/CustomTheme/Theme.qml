@@ -8,7 +8,12 @@ QtObject {
     
     // Static properties
     readonly property string fontFamily: "Fira Sans Semibold"
-    
+
+    // Status bar layout: true while a Quickshell status bar is shown in
+    // full-width mode. Runtime state only, not persisted.
+    property bool statusbarFullWidth: false
+    readonly property int statusbarFullWidthOffset: 36
+
     // Dynamic color properties
     property color background: "#1a1110"
     property color error: "#ffb4ab"
