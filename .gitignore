@@ -121,3 +121,6 @@ dotfiles/.config/fish/fish_variables
 *.tmp
 * (copy *).*
 
+
+# Local agent config (kept local, never tracked)
+.claude/
