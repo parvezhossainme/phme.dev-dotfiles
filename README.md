@@ -28,9 +28,15 @@ The live configuration is symlinked from this repo: `~/.config/*` entries, `~/wa
 - `phme.dev/phme-gpu` — live GPU / hybrid-graphics dashboard and per-app NVIDIA launcher
 - `phme.dev/kasumi-greeter/` — backup copies of the kasumi login-screen config files (greeter settings, monitor/keyboard config, greetd config)
 
-## Screenshot
+## Screenshots
 
-![Desktop Overview](dotfiles/.config/quickshell/overview/assets/image.png)
+### Waybar
+
+![Waybar desktop](docs/screenshots/waybar.jpg)
+
+### Quickshell / Kasumi statusbar
+
+![Quickshell Kasumi statusbar desktop](docs/screenshots/quickshell-statusbar.jpg)
 
 ## Personal Changes
 
