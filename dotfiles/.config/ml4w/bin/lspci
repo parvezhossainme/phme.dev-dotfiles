@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# lspci shim — avoids a Waybar freeze on the first workspace click after start.
+#
+# Why: with Hyprland's Lua config, Waybar 0.16 detects the dispatch protocol on
+# the first workspace click (or scroll) by sending a synchronous `systeminfo`
+# request from its GTK main thread. Hyprland answers it by shelling out to
+# `lspci -vnn`, which takes ~150 ms warm and seconds when cold at login, so
+# the whole bar blocks for that long. `lspci -vnn` output is static, so cache
+# it per boot in XDG_RUNTIME_DIR and serve it instantly. Every other lspci
+# invocation goes straight to the real binary.
+#
+# Hyprland prepends ~/.config/ml4w/bin to PATH (hypr/conf/ml4w.lua) and
+# hypr/conf/autostart.lua calls this script once at login to fill the cache.
+
+REAL_LSPCI=/usr/bin/lspci
+
+if [ "${1-}" = "-vnn" ] && [ "$#" -eq 1 ]; then
+    runtime_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
+    cache="$runtime_dir/lspci-vnn.cache"
+    if [ ! -s "$cache" ]; then
+        tmp="$cache.$$"
+        if "$REAL_LSPCI" -vnn >"$tmp" 2>/dev/null; then
+            mv -f "$tmp" "$cache"
+        else
+            rm -f "$tmp"
+            exec "$REAL_LSPCI" "$@"
+        fi
+    fi
+    cat "$cache"
+    exit 0
+fi
+
+exec "$REAL_LSPCI" "$@"

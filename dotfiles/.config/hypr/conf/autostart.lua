@@ -9,6 +9,12 @@ hl.on("hyprland.start", function ()
         f:close()
     end
 
+    -- Warm the GPU list used by Hyprland's `systeminfo` before Waybar needs it.
+    -- Waybar's first workspace click blocks on `systeminfo` (Lua dispatch
+    -- detection) and Hyprland answers it with `lspci -vnn`, which is slow when
+    -- cold. The shim caches the output for the rest of the boot.
+    hl.exec_cmd(HOME .. "/.config/ml4w/bin/lspci -vnn >/dev/null 2>&1")
+
     -- Export variables to systemd
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
 

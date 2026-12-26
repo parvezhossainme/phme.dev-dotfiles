@@ -7,9 +7,10 @@
 -- HOME directory
 local HOME = os.getenv("HOME")
 
--- Add .local/bin to PATH
+-- Add ML4W bin dir first (holds the cached lspci shim used by Hyprland's
+-- systeminfo), then .local/bin.
 local current_path = os.getenv("PATH")
-hl.env("PATH", HOME .. "/.local/bin:" .. current_path)
+hl.env("PATH", HOME .. "/.config/ml4w/bin:" .. HOME .. "/.local/bin:" .. current_path)
 
 -- Add .cargo/bin to PATH
 local current_path = os.getenv("PATH")

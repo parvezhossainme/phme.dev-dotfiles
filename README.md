@@ -173,6 +173,7 @@ git push origin main
 ## Notes
 
 - `.gitignore` excludes temp/backup files (`*.bak`, `*.old`, `*.tmp`, `* (copy *).*`, `fish_variables`).
+- Waybar first-click fix: `.config/ml4w/bin/lspci` caches the static `lspci -vnn` output in `$XDG_RUNTIME_DIR` so Hyprland's `systeminfo` (which Waybar 0.16 calls synchronously on the first workspace click after start, to detect the Lua dispatch protocol) answers in ~40 ms instead of waking/scanning with `lspci` (up to ~2.3 s when cold). `hypr/conf/ml4w.lua` puts `~/.config/ml4w/bin` first on Hyprland's `PATH`; `hypr/conf/autostart.lua` fills the cache at login. Other `lspci` calls pass through to `/usr/bin/lspci`.
 - Always review before committing:
 
 ```bash
